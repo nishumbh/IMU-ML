@@ -16,7 +16,7 @@
 namespace {
 constexpr uint32_t HEADER_LEN = 96;
 constexpr uint32_t PBKDF2_ITERATIONS = 600000;  /* documentation only; the PC derives the key */
-constexpr uint32_t PLAINTEXT_CAP = 32 * 1024;   /* spec 5: flush at 32 KiB */
+constexpr uint32_t PLAINTEXT_CAP = KP_SD_CHUNK_CAP; /* spec 5: flush at 1 s or 32 KiB; see config.h */
 constexpr uint32_t CHUNK_IMU_RECORDS = 50; /* spec 5: about one second at 50 Hz */
 constexpr uint32_t OUT_CAP = 4 + 12 + PLAINTEXT_CAP + 16;
 constexpr uint8_t REC_IMU = 0x01, REC_INFER = 0x02, REC_EVENT = 0x03;
@@ -130,8 +130,8 @@ uint32_t next_session_number(void) {
 bool sdw_mount(void) {
     SPI.begin(PIN_SD_SCK, PIN_SD_MISO, PIN_SD_MOSI, PIN_SD_CS);
     if (!SD.begin(PIN_SD_CS, SPI, KP_SD_HZ)) return false;
-    W.pt = (uint8_t *)heap_caps_malloc(PLAINTEXT_CAP, MALLOC_CAP_SPIRAM);
-    W.out = (uint8_t *)heap_caps_malloc(OUT_CAP, MALLOC_CAP_SPIRAM);
+    W.pt = (uint8_t *)heap_caps_malloc(PLAINTEXT_CAP, KP_BUF_CAPS);
+    W.out = (uint8_t *)heap_caps_malloc(OUT_CAP, KP_BUF_CAPS);
     W.mounted = W.pt && W.out;
     return W.mounted;
 }

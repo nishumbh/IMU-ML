@@ -1,131 +1,222 @@
-"""Shared parameters and component envelopes for the S3 knee pods.
+"""Shared parameters and component envelopes for the knee pods.
 
 Units: millimetres. Pod-local frame used by every pod file:
-  X  = across the leg, along the strap length (circumferential)   pod length 88
-  Y  = along the leg axis, across the strap width                  pod width  58
+  X  = across the leg, along the strap length (circumferential)   pod length 66
+  Y  = along the leg axis, across the strap width                  pod width  60
   Z  = outward, from the magnet face (z = 0 at the bottom) up to the lid top
+
+Design (rev 6: rev 5 with the PKCELL LP552035 cell and a parking spot for its plug). Earlier revisions are frozen, with
+their own sources and exports, in tech/cad/revisions/<rev>/.
+  * Every module (ESP32-C3-Zero, GY-521, microSD) has its header pins soldered on,
+    pointing DOWN. Each module sits on a central pedestal, inset from the pin rows,
+    over a wiring bay deep enough for the pins plus the wire joints at their tips.
+    Corner guides outside each board's outline locate it; the pins and the wires
+    hang down between them.
+  * An internal deck (separate print, internal_deck.py) sits on support posts in
+    the middle of the pod, keyed by pegs. Its underside sits just above the tallest
+    module part, so it stops every module lifting off its pedestal. The battery
+    slides on its top between guide rails and against a stop rib. Wire slots by the
+    door let the battery lead pass down to the bay.
+  * The button sits in a holder against its wall. The slide switch has no holder
+    (rev 5): it is glued to the floor and -Y wall behind its lever slot.
+  * The IMU moved from the lid pocket to the bay (its pins would have hung into the
+    battery). The lid is now a plain 3 mm plate with the snap tabs and the arrow.
+  * USB-C opening raised with the board (was z 6.8-11.8 in rev 3.1).
+  * No screws: board, IMU and SD on foam tape or a dot of hot glue on their
+    pedestals; snap lid; snap battery door; cells charge in an external charger.
 
 Every envelope below is a deliberate over-estimate or a datasheet-style figure.
 Anything not confirmed on the real part is marked VERIFY. Measure every marked
 figure with calipers before printing; then edit this file and run build_all.py.
+Snap fits depend on the printer and material: print one body and lid as a test
+first, then tune SNAP_BUMP and BAT_DOOR_INTERFERENCE.
 """
+
+REVISION = "rev6"
 
 # ---------------------------------------------------------------- process ----
 FIT = 0.2             # fit clearance added to every pocket / cavity (mm)
+# Size margin for parts not yet measured: added on top of FIT to the board, cell,
+# IMU and SD envelopes, so small datasheet-vs-real differences still fit.
+MARGIN = 0.5          # per side, in X and Y
+MARGIN_Z = 0.4        # on heights
 WALL = 2.0            # wall thickness (>= 1.6 mm, i.e. 2 perimeters of 0.4 mm)
 FLOOR = 3.2           # floor thickness: 1.6 mm under the 1.6 mm magnet pocket
-LID_T = 4.8           # lid plate thickness (2.5 mm IMU pocket, 2.3 mm skin, 0.6 mm engraving)
+LID_T = 3.0           # lid plate (rev 3.1: 4.8 with the IMU pocket; IMU now in the bay)
 MIN_WALL = 1.6
 
+# Comfort: no sharp edges against the leg or the band.
+CORNER_R = 4.0        # outer vertical corner radius, body and lid
+CAVITY_R = CORNER_R - WALL   # inner corner radius, keeps the 2 mm wall at the corners
+LID_TOP_R = 1.5       # chamfer on the lid top edge (printed face-down, so a chamfer not a fillet)
+BOTTOM_CHAMFER = 1.2  # skin-side bottom edge (a chamfer prints cleanly on the bed)
+BAR_CHAMFER = 0.8     # long edges of the strap bars
+
+# ------------------------------------------------------------ wiring bay -----
+# Standard 2.54 mm male header soldered from the top: 2.5 mm plastic spacer plus a
+# 6.0 mm pin under the PCB = 8.5 mm (VERIFY on the real headers). Wires are soldered
+# to the pin tips and bent sideways, which takes WIRE_CLEAR more. Dupont female
+# connectors on the pins need about 17 mm instead: raise HEADER_BELOW if you use them.
+HEADER_BELOW = 8.5
+WIRE_CLEAR = 1.0
+MOD_BOTTOM_Z = FLOOR + HEADER_BELOW + WIRE_CLEAR     # 12.7: underside of every module PCB
+MOD_PCB_T = 1.6       # thickest module PCB (GY-521, SD); C3-Zero is 1.2 (S3_T)
+MOD_KEEP_TOP = 3.4    # parts and pin stubs above a module PCB (USB-C 3.2 tall)
+PIN_ROW_W = 2.54      # header row width, one row along an edge
+PED_INSET = 3.5       # pedestal inset from each module edge: clears the pin rows
+GUIDE_T = 1.2         # corner guide wall
+GUIDE_LEG = 3.0       # corner guide leg along each board edge
+GUIDE_ABOVE = 1.0     # guide top above the PCB top
+
+# ------------------------------------------------------------ internal deck --
+DECK_GAP = 0.4        # module top keep-out to deck underside (captures the modules)
+DECK_Z0 = MOD_BOTTOM_Z + MOD_PCB_T + MOD_KEEP_TOP + DECK_GAP   # 18.1 deck underside
+DECK_T = 2.0
+DECK_Z1 = DECK_Z0 + DECK_T                            # 20.1 deck top: battery slides on it
+DECK_CLEAR = 1.0      # deck outline to cavity wall, each side
+DECK_POST_D = 5.0     # support posts from the floor to the deck
+DECK_PEG_D = 2.4      # locating peg on each post top, into a hole in the deck
+DECK_PEG_H = 1.4
+# Posts: kept clear of every module, guide and holder (asserted in assembly.py).
+# Three of them stand under the middle of the deck, under the battery.
+DECK_POSTS = [(-24.0, 17.0), (-24.0, -17.0), (-0.8, 14.0), (-3.5, -16.0),
+              (15.0, -1.1), (24.0, -1.1), (27.0, 25.0)]
+# Battery guides on the deck top: rails along both X edges of the cell, a stop rib
+# on its -Y edge. The door keeper pushes the cell against the stop rib.
+RAIL_T = 1.2
+RAIL_H = 1.6
+# Wire slots through the deck, beside the door keeper (battery lead and slack).
+WIRE_SLOTS = [(-19.0, 23.0), (18.0, 23.0)]     # centres
+WIRE_SLOT = (10.0, 4.0)                          # X, Y size
+
 # ------------------------------------------------------------ interior -------
-INT_X = 84.0          # cavity length, X (clearance included)
-INT_Y = 54.0          # cavity width, Y
-CAV_Z_TOP = 15.4      # underside of lid (cavity ceiling); LiPo top 15.2 + 0.2
-OUT_X = INT_X + 2 * WALL     # 88
-OUT_Y = INT_Y + 2 * WALL     # 58
-OUT_Z = CAV_Z_TOP + LID_T    # total pod height above the magnet face
+INT_X = 62.0          # cavity length, X (rev 3.1: 58; +4 for wiring)
+INT_Y = 56.0          # cavity width, Y (rev 3.1: 54)
+OUT_X = INT_X + 2 * WALL     # 66
+OUT_Y = INT_Y + 2 * WALL     # 60
 
 # ------------------------------------------------------------ components -----
-# LOLIN S3 Mini (ESP32-S3, 4 MB flash). Board: 34.3 x 25.4 mm nominal, ~1.6 mm PCB.
-# Board outline is 34.4 x 25.6 to add clearance. Mounting holes are assumed at
-# 2.5 mm from the corners, dia 2.5. VERIFY board size, hole positions, header height.
-S3_L, S3_W, S3_T = 34.4, 25.6, 1.6
-S3_KEEP_TOP = 3.2     # USB-C plus parts above the board (VERIFY)
-S3_KEEP_BOT = 2.5     # header pins below the board if headers are fitted (VERIFY)
-S3_HOLE_INSET = 2.5
-S3_HOLE_D = 2.5
-BOARD_BOTTOM_Z = FLOOR + 3.0  # board underside sits on 3 mm standoffs (6.0)
-BOARD_CENTER = (-18.0, 0.0)   # X, Y of the S3 board centre in the pod
+# Waveshare ESP32-C3-Zero. The S3_* names are kept from rev 2 for the board envelope.
+# 23.5 x 18 mm is the commonly listed size. VERIFY length, width, PCB thickness and
+# USB-C height with calipers. Pins down into the bay; USB-C on the -X short edge
+# (VERIFY), against the -X wall opening.
+S3_L, S3_W, S3_T = 23.5 + 2 * MARGIN, 18.0 + 2 * MARGIN, 1.2   # 24.5 x 19 envelope
+S3_KEEP_TOP = MOD_KEEP_TOP
+BOARD_BOTTOM_Z = MOD_BOTTOM_Z
+BOARD_CENTER = (-INT_X / 2 + S3_L / 2 + 0.5, 0.0)   # 0.5 mm from the -X wall
+# C3-Zero pin rows run along both long (Y) edges.
+BOARD_PIN_EDGES = ("+y", "-y")
 
-# GY-521 MPU6050 breakout: about 21 x 16 mm. Lives in a pocket in the lid.
-# VERIFY size with calipers (pin headers add height).
-MPU_L, MPU_W, MPU_H = 21.0, 16.0, 2.5
-MPU_POCKET_DEPTH = 2.5  # pocket into the lid underside; sensor sits flush
+# USB-C access opening in the -X wall, centred on the receptacle (1.6 above the PCB top).
+USB_OPEN_W = 11.0     # along Y
+USB_OPEN_H = 5.5
+_usb_zc = BOARD_BOTTOM_Z + S3_T + 1.6
+USB_OPEN_Z = (_usb_zc - USB_OPEN_H / 2, _usb_zc + USB_OPEN_H / 2)   # 12.75 .. 18.25
+USB_OPEN_Y = 0.0
 
-# 503035 LiPo, nominal 50 x 35 x 3.5 mm. Envelope takes a 4.0 mm max thickness.
-# VERIFY: some 503035 cells are 3.8-4.2 mm thick; calipers the actual cell.
-LIPO_L, LIPO_W, LIPO_T = 50.5, 35.5, 4.0
-LIPO_CENTER = (-12.0, 0.0)
-LIPO_Z = 11.2         # LiPo underside: board top 6.2+1.6, parts to +3.2 = 11.0, +0.2
+# GY-521 MPU6050 breakout: about 21 x 16 mm, 8-pin header along one long edge.
+# Now in the bay (both pods), pins down. VERIFY size and which edge carries the pins.
+MPU_L, MPU_W, MPU_H = 21.0 + 2 * MARGIN, 16.0 + 2 * MARGIN, MOD_PCB_T
+IMU_CENTER = (16.0, 12.0)
+IMU_PIN_EDGES = ("-y",)
 
-# TP4056 USB-C charger module, about 26 x 17 mm. USB-C on the short end (+X).
-# VERIFY: USB-C connector height above the board is typically 3.2 mm.
-TP_L, TP_W, TP_H = 26.5, 17.5, 3.5
-TP_CENTER = (25.25, 0.0)
+# PKCELL LP552035 350 mAh LiPo: 5.5 x 20 x 35 mm (PKCELL table); one listing says
+# 5.2 x 19.6 x 36, so the length uses 36. Long side along Y, lead end towards the
+# +Y door, so the plug comes out first. VERIFY thickness with calipers. Keep the lead
+# long so the cell slides out about 30 mm before it is unplugged (VERIFY).
+LIPO_L, LIPO_W, LIPO_T = 20.0 + 2 * MARGIN, 36.0 + MARGIN, 5.5 + MARGIN_Z   # 21 x 36.5 x 5.9
+LIPO_CENTER = (0.0, 0.0)
+LIPO_Z = DECK_Z1      # the cell lies on the deck
+STOP_RIB_W = LIPO_L + 2 * (FIT + RAIL_T)   # along X, joins the two rails
+CAV_Z_TOP = LIPO_Z + LIPO_T + 0.2   # 26.2: underside of lid (cavity ceiling)
+OUT_Z = CAV_Z_TOP + LID_T            # 29.2 total pod height above the magnet face
 
-# microSD SPI breakout, about 25 x 15 mm. Card slot faces the -Y wall. Thigh only.
-# VERIFY: slot height and whether the module has a 3.3 V level shifter.
-SD_L, SD_W, SD_H = 25.0, 15.0, 4.0
-SD_CENTER = (22.4, -17.5)
+# ------------------------------------------------------ battery door ---------
+BAT_SLOT_W = 51.5            # along X: wide enough for the cell and its plug side by side
+BAT_SLOT_X = LIPO_CENTER[0]
+BAT_SLOT_Z = (LIPO_Z - 0.2, CAV_Z_TOP)
+BAT_DOOR_CLEAR = 0.2          # plug is this much smaller than the slot each side
+BAT_DOOR_INTERFERENCE = 0.2   # snap bumps on the plug ends overlap the slot by this (VERIFY by test)
+BAT_DOOR_FLANGE_T = 1.2
+BAT_DOOR_FLANGE_MARGIN = 1.5  # flange overlap past the slot on each side
+BAT_KEEPER_W = 20.0           # keeper block width along X
+BAT_KEEPER_GAP = 8.0          # gap in the middle of the keeper for the cell's lead
+BAT_NOTCH_W = 16.0            # fingernail notch, along X
+BAT_NOTCH_DEPTH = 0.8         # into the wall from the outer face (leaves 1.2 mm locally)
+BAT_NOTCH_H = 1.8             # along Z, ending at the flange bottom
 
-# SS12D00 slide switch: about 12 x 5 x 6 mm body, lever sticks out 1-2 mm.
-# Orientation assumed: lever points +Y through the +Y wall. VERIFY orientation.
+# DFRobot MicroSD card module V1.0 (DFR0229): 20 x 28 mm (DFRobot wiki). Thigh only.
+# Long side along X; card slot on the +X short edge, facing the +X wall; pins along the
+# -X short edge, pointing down. VERIFY slot edge, pin edge and height on the real board.
+SD_L, SD_W, SD_H = 28.0 + 2 * MARGIN, 20.0 + 2 * MARGIN, MOD_PCB_T
+SD_CENTER = (INT_X / 2 - SD_L / 2 - 0.3, -INT_Y / 2 + FIT + GUIDE_T + SD_W / 2)
+SD_PIN_EDGES = ("-x",)
+SD_OPEN_W = 16.0
+SD_OPEN_Z = (MOD_BOTTOM_Z + MOD_PCB_T - 0.8, MOD_BOTTOM_Z + MOD_PCB_T + 3.7)
+
+# SS12D00 slide switch: about 12 x 5 x 7 mm envelope, lever through the -Y wall, legs
+# pointing +Y into the cavity. Glued in place, no holder. VERIFY.
 SW_L, SW_W, SW_H = 12.0, 5.0, 7.0
-SW_CENTER = (-20.0, 24.0)   # body sits against the +Y wall
+SW_CENTER = (-17.0, -INT_Y / 2 + SW_W / 2 + 0.3)
 SW_LEVER_SLOT = (6.0, 4.0)  # width along X, height in Z
+HOLDER_T = 1.6              # button holder walls
 
-# 6x6 mm tactile button, 4.5 mm body height (VERIFY stem height and cap).
-# Thigh only. Cap faces the +Y wall, with a Ø6.5 hole in the wall.
+# 6x6 mm tactile button, plunger along +Y through the +Y wall, below the battery slot.
+# Thigh only. BTN_H is the body depth along Y. VERIFY stem height and cap; a 6x6x9
+# long-stem button reaches through the 2 mm wall.
 BTN_L, BTN_W, BTN_H = 6.0, 6.0, 4.5
-BTN_CENTER = (-6.0, 23.5)
+BTN_CENTER = (-17.0, INT_Y / 2 - BTN_H / 2)   # (x, y of body centre)
+BTN_Z = 8.0                                   # plunger axis height
 BTN_HOLE_D = 6.5
 
-# RGB LED light pipe: 1.0 mm clear PETG rod in a Ø1.3 bore through the -X end wall.
+# RGB LED light pipe: 1.0 mm clear rod in a Ø1.3 bore through the -X end wall,
+# level with the LED just above the board.
 LED_PIPE_D = 1.3
-LED_PIPE_Z = 8.0
-LED_PIPE_Y = 0.0
+LED_PIPE_Z = BOARD_BOTTOM_Z + S3_T + 1.0
+LED_PIPE_Y = -8.0      # rev 4 had -6.0, which broke into the USB-C opening
 
-# ----------------------------------------------------------- LiPo support ----
-# Four Ø5 pillars from the floor carry the LiPo over the board.
-LIPO_PILLARS = [(-35.5, -16.0), (-35.5, 16.0), (6.0, -16.0), (6.0, 16.0)]
-PILLAR_D = 5.0
-
-# ----------------------------------------------------------- fasteners -------
-# M2 heat-set inserts (OD 3.2 mm, length about 3.5-4 mm; VERIFY against the datasheet).
-INSERT_HOLE_D = 3.2
-INSERT_DEPTH = 3.0    # standoffs are only 3 mm tall; lid bosses take 4 mm
-BOSS_D = 6.8
-BOSS_XY = [(-39.0, -24.0), (-39.0, 24.0), (39.0, -24.0), (39.0, 24.0)]
-LID_HOLE_D = 2.4      # M2 clearance hole in the lid
-
-# Board standoffs: four Ø6.8 bosses under the S3 mounting holes (1.8 mm wall around the insert).
-S3_STANDOFF_D = 6.8
-S3_HOLES = [
-    (BOARD_CENTER[0] - S3_L / 2 + S3_HOLE_INSET, BOARD_CENTER[1] - S3_W / 2 + S3_HOLE_INSET),
-    (BOARD_CENTER[0] + S3_L / 2 - S3_HOLE_INSET, BOARD_CENTER[1] - S3_W / 2 + S3_HOLE_INSET),
-    (BOARD_CENTER[0] - S3_L / 2 + S3_HOLE_INSET, BOARD_CENTER[1] + S3_W / 2 - S3_HOLE_INSET),
-    (BOARD_CENTER[0] + S3_L / 2 - S3_HOLE_INSET, BOARD_CENTER[1] + S3_W / 2 - S3_HOLE_INSET),
+# ------------------------------------------------------------- snap lid ------
+SNAP_T = 1.2          # tab thickness (flex direction); 3 perimeters at 0.4 mm
+SNAP_W = 8.0          # tab width along the wall
+SNAP_L = 3.5          # tab length below the lid underside
+SNAP_BUMP = 0.8       # bump height (outward); engages the pocket by SNAP_BUMP - 0.2 (VERIFY by test)
+SNAP_BUMP_Z = (CAV_Z_TOP - 2.6, CAV_Z_TOP - 1.6)
+SNAP_POCKET_Z = (CAV_Z_TOP - 2.8, CAV_Z_TOP - 1.4)
+SNAP_POCKET_W = SNAP_W + 0.4
+SNAP_TABS = [
+    (+(INT_X / 2 - FIT - SNAP_T / 2), 12.0, "+x"),
+    (-(INT_X / 2 - FIT - SNAP_T / 2), 12.0, "-x"),
+    (-12.0, -(INT_Y / 2 - FIT - SNAP_T / 2), "-y"),
+    (12.0, -(INT_Y / 2 - FIT - SNAP_T / 2), "-y"),
 ]
 
+# ----------------------------------------------------------- strap bars ------
+STRAP_W = 38.0              # 38 mm hook-and-loop elastic, about 2 x 60 cm
+STRAP_GAP = 3.0             # gap between end wall and bar, X (band thickness plus slack; VERIFY)
+STRAP_BAR_T = 3.0           # bar section, X and Z
+STRAP_POST_W = 3.0          # posts joining bar to wall, along Y
+STRAP_INNER = STRAP_W + 2.0 # clear width between the posts, Y (40)
+
 # ------------------------------------------------------- magnets / plate ------
-# Pod magnets: 3 x Ø6 x 1.5 mm N52, pocket Ø6.2 x 1.6 deep, opening at the magnet face.
-# Plate magnets: 3 x Ø6 x 1.0 mm N52, pocket Ø6.2 x 1.1 deep from the outer face.
-# Both sets sit on the centre column X = 0, Y = -16, 0, +16.
 MAG_POS = [(0.0, -16.0), (0.0, 0.0), (0.0, 16.0)]
 POD_MAG_D, POD_MAG_T = 6.2, 1.5
 POD_MAG_POCKET = 1.6
 PLATE_MAG_D, PLATE_MAG_T = 6.2, 1.0
 PLATE_MAG_POCKET = 1.1
 
-# Strap plate (TPU 95A). Curvature set per limb: R is the inner radius, the leg surface
-# under the strap. Thigh and shank differ. VERIFY both with a tape measure.
 PLATE_T = 3.0
 PLATE_W = 60.0        # width along Y (strap sits in the 38 mm band)
-PLATE_CHORD = 108.0   # length along X measured as chord
-PLATE_SLOT_X = 48.0   # slot centre, |X|
+PLATE_CHORD = 90.0    # length along X measured as chord
+PLATE_SLOT_X = 40.0   # slot centre, |X|
 PLATE_SLOT_W = 5.0    # slot width in X (two layers of strap)
 PLATE_SLOT_L = 40.0   # slot length in Y, for the 38 mm strap
 R_THIGH = 80.0        # VERIFY: thigh radius at the strap (about 50 cm circumference)
 R_SHANK = 65.0        # VERIFY: shank radius at the strap (about 41 cm circumference)
 
-# Strap: 38 mm hook-and-loop elastic, about 2 x 60 cm.
-STRAP_W = 38.0
-
 # --------------------------------------------------------- lid features ------
-IMU_POCKET_XY = (26.5, 0.0)   # IMU pocket on the lid underside
 AXIS_ARROW_LEN = 14.0
 AXIS_ARROW_W = 3.0
-AXIS_ARROW_H = 0.6            # engraved depth into the lid top (printed face-down)
+AXIS_ARROW_H = 0.6            # engraved depth into the lid top, over the IMU
 
 
 def fit_size(length: float, width: float) -> tuple[float, float]:
@@ -133,7 +224,51 @@ def fit_size(length: float, width: float) -> tuple[float, float]:
     return length + FIT, width + FIT
 
 
-# Stack-up sanity (fails at import if the layers stop fitting).
-assert LIPO_Z >= BOARD_BOTTOM_Z + S3_T + S3_KEEP_TOP, "LiPo sits on the board components"
-assert CAV_Z_TOP >= LIPO_Z + LIPO_T, "LiPo does not fit under the lid"
-assert LID_T - MPU_POCKET_DEPTH - AXIS_ARROW_H >= MIN_WALL, "lid skin under arrow too thin"
+# Stack-up and layout sanity (fails at import if the layers stop fitting).
+assert LID_T - AXIS_ARROW_H >= MIN_WALL, "lid skin under arrow too thin"
+assert LIPO_CENTER[0] - LIPO_L / 2 > -INT_X / 2 + SNAP_T + SNAP_BUMP, "cell hits the -X snap tab"
+assert LIPO_CENTER[0] + LIPO_L / 2 + FIT + RAIL_T < INT_X / 2 - FIT - SNAP_T, "rail hits the +X snap tab"
+assert BAT_SLOT_X + BAT_SLOT_W / 2 < INT_X / 2, "battery slot runs into the X walls"
+assert SD_CENTER[0] + SD_L / 2 < INT_X / 2, "SD module outside the cavity"
+assert SD_CENTER[1] - SD_OPEN_W / 2 > -OUT_Y / 2 + CORNER_R, "SD opening runs into the corner"
+assert USB_OPEN_Z[1] < CAV_Z_TOP - 2.0, "USB opening reaches the lid"
+assert BTN_Z + BTN_W / 2 + HOLDER_T < DECK_Z0, "button holder reaches the deck"
+assert BTN_Z + BTN_HOLE_D / 2 < BAT_SLOT_Z[0] - BAT_DOOR_FLANGE_MARGIN - BAT_NOTCH_H, \
+    "button bore runs into the door notch"
+assert abs(LED_PIPE_Y - USB_OPEN_Y) - LED_PIPE_D / 2 - USB_OPEN_W / 2 >= MIN_WALL, \
+    "light pipe bore runs into the USB-C opening"
+assert FLOOR + SW_H < DECK_Z0, "switch reaches the deck"
+# Parked battery plug (mated JST-PH lying flat) on the deck beside the cell, by the door.
+PLUG_L, PLUG_W, PLUG_H = 6.5, 12.0, 5.0       # X, Y, Z (VERIFY)
+PLUG_CENTER = (LIPO_CENTER[0] + LIPO_L / 2 + 6.0, 20.0)
+
+
+def _overlap(a0, a1, b0, b1):
+    return a0 < b1 and b0 < a1
+
+
+# No deck peg hole may sit under a battery rail or the stop rib.
+_rail_x0 = LIPO_CENTER[0] + LIPO_L / 2 + FIT
+_rail_y = (LIPO_CENTER[1] - LIPO_W / 2 - FIT - RAIL_T, LIPO_CENTER[1] + LIPO_W / 2)
+_hole_r = DECK_PEG_D / 2 + FIT
+for _x, _y in DECK_POSTS:
+    for _s in (1, -1):
+        _rx = sorted((_s * _rail_x0, _s * (_rail_x0 + RAIL_T)))
+        assert not (_overlap(_x - _hole_r, _x + _hole_r, *_rx)
+                    and _overlap(_y - _hole_r, _y + _hole_r, *_rail_y)), \
+            f"deck peg hole at {(_x, _y)} runs under a battery rail"
+    assert not (_overlap(_x - _hole_r, _x + _hole_r, -STOP_RIB_W / 2, STOP_RIB_W / 2)
+                and _overlap(_y - _hole_r, _y + _hole_r, _rail_y[0], _rail_y[0] + RAIL_T)), \
+        f"deck peg hole at {(_x, _y)} runs under the stop rib"
+assert PLUG_CENTER[0] + PLUG_L / 2 < BAT_SLOT_X + BAT_SLOT_W / 2, "plug cannot come out of the slot"
+assert 2 * PED_INSET < min(S3_W, MPU_W, SD_W) - 4.0, "pedestals too narrow"
+
+# ---------------------------------------------------- printed supports -------
+# Break-away fins under the strap plate wings (the plate prints saddle top down, so
+# the curved wings overhang). Fins run along Y; each fin top stops one layer below
+# the wing, like a slicer support's top Z distance.
+SUPPORT_Z_GAP = 0.2       # one 0.2 mm layer between fin top and wing
+SUPPORT_XY_GAP = 0.5      # clearance to the saddle's vertical side face
+SUPPORT_FIN_T = 0.8       # two 0.4 mm lines
+SUPPORT_PITCH = 2.0       # fin spacing along X (1.2 mm unsupported between fins)
+SUPPORT_BASE_T = 0.6      # base sheet tying the fins together, on the bed

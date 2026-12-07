@@ -10,7 +10,15 @@ export function SessionsPage() {
     return (
       <section>
         <h1>Sessions</h1>
-        <p>No sessions yet. <Link to="/import">Import your SD card files</Link> to see them here.</p>
+        <p className="lead">Every recording you have imported.</p>
+        <div className="empty">
+          <h2>No sessions yet</h2>
+          <p>Import the files from the thigh pod's SD card to see them here.</p>
+          <p className="field-row" style={{ justifyContent: 'center' }}>
+            <Link className="button primary" to="/import">Import from SD card</Link>
+            <Link className="button" to="/guide">How to record a session</Link>
+          </p>
+        </div>
       </section>
     );
   }
@@ -19,6 +27,7 @@ export function SessionsPage() {
   return (
     <section>
       <h1>Sessions</h1>
+      <p className="lead">{sessions.length} recording{sessions.length === 1 ? '' : 's'}, newest first. Open one to see its details.</p>
       <div className="table-wrap">
         <table>
           <caption className="visually-hidden">Imported sessions, newest first</caption>
@@ -29,7 +38,8 @@ export function SessionsPage() {
               <th scope="col">Duration</th>
               <th scope="col">Active</th>
               <th scope="col">Correct form</th>
-              <th scope="col">Recovery</th>
+              <th scope="col">Exercises</th>
+              <th scope="col">File</th>
             </tr>
           </thead>
           <tbody>
@@ -42,7 +52,8 @@ export function SessionsPage() {
                 <td>{fmtDuration(analysis.durationS)}</td>
                 <td>{fmtDuration(analysis.activeS)}</td>
                 <td>{fmtPct(analysis.correctFormShare)}</td>
-                <td>{analysis.partial ? <span className="badge warn">Partial</span> : <span className="badge">Complete</span>}</td>
+                <td>{analysis.perExercise.filter((e) => e.windows > 0).map((e) => e.name).join(', ') || <span className="muted">none</span>}</td>
+                <td>{analysis.partial ? <span className="badge warn">Partial</span> : <span className="badge good">Complete</span>}</td>
               </tr>
             ))}
           </tbody>

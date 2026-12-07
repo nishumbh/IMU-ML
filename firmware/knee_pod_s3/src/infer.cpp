@@ -1,5 +1,19 @@
 #include "infer.h"
 
+/* TFLite Micro is optional. espressif/esp-tflite-micro is an ESP-IDF component and is
+ * not in the PlatformIO registry, so the default Arduino build defines no KP_USE_TFLM
+ * and compiles the fallback below: inference reports "no model" and never classifies.
+ * The model that passed the on-device test (firmware/model_test_s3, emlearn RF) needs
+ * the feature extraction ported to C before it can replace this (docs/BACKLOG.md). */
+#if !defined(KP_USE_TFLM)
+
+const char *infer_status_text(void) { return "no model (built without TFLM)"; }
+bool infer_init(void) { return false; }
+bool infer_supports(uint8_t) { return false; }
+bool infer_window(const pod_row_t *, size_t, kp_infer_result_t *) { return false; }
+
+#else
+
 #include <Arduino.h>
 #include <esp_heap_caps.h>
 #include <math.h>
@@ -128,3 +142,5 @@ bool infer_window(const pod_row_t *rows, size_t n, kp_infer_result_t *out) {
     out->label = best >= KP_ACCEPT_PROB ? (uint8_t)best_i : 255; /* 255 = reject */
     return true;
 }
+
+#endif /* KP_USE_TFLM */

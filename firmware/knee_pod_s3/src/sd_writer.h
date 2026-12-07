@@ -1,5 +1,5 @@
 /* KBX1 session writer (docs/SD_LOG_FORMAT.md). Called only from the writer task,
- * never from the sampling path. Buffers live in PSRAM. */
+ * never from the sampling path. Buffers use KP_BUF_CAPS (config.h). */
 #ifndef KP_SD_WRITER_H
 #define KP_SD_WRITER_H
 
@@ -14,7 +14,7 @@
 #define KBX_EVENT_EXERCISE_CHANGE 2
 #define KBX_EVENT_LOW_BATTERY 3
 
-/* Mounts the SD card on SPI at KP_SD_HZ and allocates PSRAM buffers. */
+/* Mounts the SD card on SPI at KP_SD_HZ and allocates the chunk buffers. */
 bool sdw_mount(void);
 
 /* Creates /KB/S<NNNN>.kbx with exclusive semantics (never overwrites), writes the

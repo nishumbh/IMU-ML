@@ -1,7 +1,7 @@
 # Backlog
 
 Tickets for the knee-rehab project. Status: **Done**, **Partial**, **Todo**, **Blocked**, **In progress**.
-Size: **S** under 1 day, **M** 1–3 days, **L** about a week. Sprint numbers are in `docs/SPRINT_PLAN.md`.
+Size: **S** under 1 day, **M** 1–3 days, **L** about a week, **XL** several weeks or more. Sprint numbers are in `docs/SPRINT_PLAN.md`.
 Tickets KB-001 to KB-013 record work completed on 2026-11-22/23 so the history is traceable.
 
 ## Completed (2026-11-22/23)
@@ -75,6 +75,64 @@ Tickets KB-001 to KB-013 record work completed on 2026-11-22/23 so the history i
 | KB-044 | Repo hygiene: permission-only changes (about 1,680 files show as modified; `git config core.fileMode false`); decide how to commit this work | S | Medium | Your decision | Clean `git status`; commits agreed with you |
 | KB-045 | Security review: key stored unencrypted in NVS, option to enable ESP32 flash encryption, passphrase policy | M | Medium | - | Written findings; decision on flash encryption |
 | KB-046 | Order boards and parts from BOM_S3 (after KB-036) | S | High | KB-036 | Parts received |
+
+### Product readiness (added 2026-11-25)
+
+Work needed to go from research prototype to a product. Size **XL** means several weeks or more, often with outside help. Start with KB-047: it decides how much of the rest applies.
+
+#### Intended use and regulation
+
+| ID | Title | Size | Priority | Depends on | Acceptance criteria |
+|---|---|---|---|---|---|
+| KB-047 | Decide the intended use: activity and range-of-motion log (wellness) or exercise-form feedback for rehab patients (likely a medical device) | S | Blocker | - | Written intended-use statement; decision on launching as a tracker first |
+| KB-048 | Regulatory classification for the chosen use (EU MDR software rules, FDA device class or wellness exemption), with expert advice | M | High | KB-047 | Classification and route recorded, with the reasoning and sources |
+| KB-049 | If medical: quality management system (ISO 13485), software lifecycle (IEC 62304), risk management file (ISO 14971) | XL | High | KB-048 | QMS in place; risk file and software plan started |
+
+#### Clinical evidence and data
+
+| ID | Title | Size | Priority | Depends on | Acceptance criteria |
+|---|---|---|---|---|---|
+| KB-050 | Labelled dataset with our own sensors and placement, from many participants (extends KB-043) | XL | High | KB-042, KB-046 | Dataset with consent, documented protocol, enough subjects for leave-one-subject-out testing |
+| KB-051 | Validate the knee angle on real legs against a reference (motion capture or clinical goniometer) | L | High | KB-050 | Error per exercise reported; acceptance limit agreed with a clinician |
+| KB-052 | Retrain and re-evaluate the form models on our own data; set a false-accept target with a clinician | L | High | KB-050 | Model meets the agreed accuracy and false-accept targets on unseen subjects, or the form feature stays out of the product |
+| KB-053 | Pilot study with physiotherapists and patients (usability, adherence, usefulness) | XL | Medium | KB-051, ethics | Study report |
+
+#### Hardware
+
+| ID | Title | Size | Priority | Depends on | Acceptance criteria |
+|---|---|---|---|---|---|
+| KB-054 | Custom PCB replacing the dev boards and hand wiring (C3 module, IMU, SD or flash, power) | L | High | KB-047 | Board passes ERC and DRC; assembled boards pass bring-up tests |
+| KB-055 | Sealed battery with on-board charging and protection; certified cell (IEC 62133, UN 38.3); consider pogo-pin or wireless charging | L | High | KB-054 | No user-removable bare LiPo; charge and protection tested |
+| KB-056 | Measure battery life; add sleep and power management | M | Medium | KB-054 | Measured hours per charge against a target |
+| KB-057 | Sweat and water resistance (IP54 or better), drop tests, enclosure redesigned for injection moulding | L | Medium | KB-054 | Test results; mould-ready CAD |
+| KB-058 | Skin-contact materials and washable straps (ISO 10993 where needed) | M | Medium | KB-057 | Material choices documented with supplier data |
+| KB-059 | Certification testing: electrical safety (IEC 60601-1 if medical), EMC, radio (CE/RED, FCC) | XL | High | KB-054, KB-048 | Test reports from an accredited lab |
+
+#### Firmware and security
+
+| ID | Title | Size | Priority | Depends on | Acceptance criteria |
+|---|---|---|---|---|---|
+| KB-060 | Board-side feature extraction and inference integration, with parity tests against Python (extends KB-033) | L | High | KB-052 | Full sensor-to-prediction pipeline runs on the board and matches Python |
+| KB-061 | Secure boot and flash encryption; keys no longer readable from flash (extends KB-045) | M | High | - | Enabled and tested on a sacrificial board first (irreversible) |
+| KB-062 | Signed over-the-air firmware updates | M | Medium | KB-061 | Update tested, including rollback on failure |
+
+#### User experience and privacy
+
+| ID | Title | Size | Priority | Depends on | Acceptance criteria |
+|---|---|---|---|---|---|
+| KB-063 | Bluetooth sync to a phone app instead of removing the microSD card | L | Medium | KB-047 | Sessions sync without opening the device |
+| KB-064 | Passphrase or key recovery plan, so a lost passphrase does not mean lost data | M | High | - | Recovery method designed and documented with its security trade-offs |
+| KB-065 | Clinician view: patients share progress with their physio, with consent and access control | L | Medium | KB-063 | Sharing works end to end; consent recorded |
+| KB-066 | Usability testing with older users | M | Medium | KB-063 | Findings and fixes recorded |
+| KB-067 | Privacy compliance (GDPR, and HIPAA for the US) once any data leaves the device | M | High | KB-063 or KB-065 | Data protection impact assessment and privacy policy |
+
+#### Business and manufacturing
+
+| ID | Title | Size | Priority | Depends on | Acceptance criteria |
+|---|---|---|---|---|---|
+| KB-068 | Production cost at volume, supplier list, second sources for key parts | M | Medium | KB-054 | Costed BOM at 100 and 1,000 units |
+| KB-069 | Assembly and test jigs, per-unit calibration and end-of-line test | L | Medium | KB-054 | Every unit tested before shipping |
+| KB-070 | User manual, labelling, warranty and support process | M | Low | KB-048 | Documents ready for the chosen market |
 
 ## Legacy (C3 design)
 

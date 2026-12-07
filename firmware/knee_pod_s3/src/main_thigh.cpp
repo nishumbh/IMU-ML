@@ -275,9 +275,9 @@ void setup() {
     if (!g_sd_ok) Serial.println("# SD mount failed. Recording disabled until reset.");
 
     pod_row_t *storage = (pod_row_t *)heap_caps_malloc(KP_RING_ROWS * sizeof(pod_row_t),
-                                                       MALLOC_CAP_SPIRAM);
+                                                       KP_BUF_CAPS);
     if (!storage) {
-        Serial.println("# PSRAM ring allocation failed. Recording disabled.");
+        Serial.println("# Row ring allocation failed. Recording disabled.");
         g_sd_ok = false;
     } else {
         pod_ring_init(&g_ring, storage, KP_RING_ROWS);

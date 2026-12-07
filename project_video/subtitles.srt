@@ -1,0 +1,240 @@
+1
+00:00:00,600 --> 00:00:04,980
+After knee surgery, most rehab happens at home, with nobody watching.
+
+2
+00:00:05,380 --> 00:00:08,820
+Patients can't tell if a squat or a leg extension is done right,
+
+3
+00:00:09,000 --> 00:00:12,140
+and physios only see a snapshot at each visit.
+
+4
+00:00:12,540 --> 00:00:16,260
+We set out to build a small wearable that records every session
+
+5
+00:00:16,660 --> 00:00:18,560
+and shows the patient their progress.
+
+6
+00:00:19,967 --> 00:00:21,747
+The system has three parts.
+
+7
+00:00:22,147 --> 00:00:25,227
+Two small pods strap above and below the knee,
+
+8
+00:00:25,407 --> 00:00:27,347
+one on the thigh and one on the shin.
+
+9
+00:00:27,747 --> 00:00:30,587
+They measure movement, store it on a memory card,
+
+10
+00:00:30,767 --> 00:00:33,777
+and a website turns it into a recovery journey.
+
+11
+00:00:34,177 --> 00:00:37,837
+No cable crosses the knee: the pods talk wirelessly.
+
+12
+00:00:39,267 --> 00:00:43,647
+Each pod has an ESP32-C3 microcontroller,
+
+13
+00:00:43,827 --> 00:00:49,497
+an MPU6050 motion sensor that measures acceleration and rotation,
+
+14
+00:00:49,677 --> 00:00:51,877
+and a swappable rechargeable battery.
+
+15
+00:00:52,277 --> 00:00:56,957
+The thigh pod also has a microSD card and a button to pick the exercise.
+
+16
+00:00:57,357 --> 00:01:01,597
+The shin pod sends its readings to the thigh pod 50 times a second
+
+17
+00:01:01,997 --> 00:01:05,437
+over ESP-NOW, a low-power Wi-Fi link.
+
+18
+00:01:06,867 --> 00:01:10,627
+The case was designed in code, so every size is a parameter.
+
+19
+00:01:11,027 --> 00:01:13,317
+It went through three revisions:
+
+20
+00:01:13,497 --> 00:01:16,237
+from 88 mm with an onboard charger,
+
+21
+00:01:16,417 --> 00:01:21,257
+to 62 mm once we switched to swappable batteries and a smaller board.
+
+22
+00:01:21,657 --> 00:01:24,497
+There are no screws: the lid snaps on,
+
+23
+00:01:24,677 --> 00:01:28,357
+and the battery slides out of the side through its own snap-in door,
+
+24
+00:01:28,537 --> 00:01:31,057
+so you can swap it without opening the pod.
+
+25
+00:01:31,457 --> 00:01:33,677
+For comfort, every edge is rounded,
+
+26
+00:01:33,857 --> 00:01:37,447
+and a soft TPU saddle sits between the pod and the leg:
+
+27
+00:01:37,627 --> 00:01:41,907
+flat on top, curved underneath, so it doesn't rock or dig in.
+
+28
+00:01:43,333 --> 00:01:47,113
+The knee angle is the difference between the thigh angle and the shin angle.
+
+29
+00:01:47,513 --> 00:01:51,533
+Each sensor's tilt comes from gravity, which is steady but noisy,
+
+30
+00:01:51,713 --> 00:01:55,293
+blended with the gyroscope, which is smooth but drifts.
+
+31
+00:01:55,693 --> 00:01:57,593
+This is a complementary filter.
+
+32
+00:01:57,993 --> 00:02:01,233
+We tested it on simulated motion with known angles,
+
+33
+00:02:01,413 --> 00:02:05,093
+and it recovers the angle to within about 1.5 degrees.
+
+34
+00:02:06,500 --> 00:02:09,900
+We also trained models to judge exercise form:
+
+35
+00:02:10,080 --> 00:02:13,160
+correct, or one of two common mistakes,
+
+36
+00:02:13,340 --> 00:02:17,400
+using KneE-PAD, a public dataset from 31 patients.
+
+37
+00:02:17,800 --> 00:02:20,840
+We tested on people the model had never seen.
+
+38
+00:02:21,240 --> 00:02:24,010
+The best model small enough for the chip
+
+39
+00:02:24,410 --> 00:02:28,410
+is a 32-tree random forest, just 58 KB.
+
+40
+00:02:28,810 --> 00:02:31,990
+It scores about 65% on leg extensions,
+
+41
+00:02:32,170 --> 00:02:35,430
+and it passes about a quarter of wrong movements as correct.
+
+42
+00:02:35,830 --> 00:02:39,410
+That's not good enough for patients, and we want to be honest about it.
+
+43
+00:02:39,810 --> 00:02:42,970
+On the real board, the model matched the computer's predictions
+
+44
+00:02:43,370 --> 00:02:47,650
+on 60 out of 60 test cases, in about one millisecond each,
+
+45
+00:02:47,830 --> 00:02:50,290
+so running it on the chip is not the problem.
+
+46
+00:02:50,690 --> 00:02:51,800
+Better data is.
+
+47
+00:02:53,200 --> 00:02:54,410
+Health data is sensitive,
+
+48
+00:02:54,590 --> 00:02:58,650
+so every session is encrypted on the memory card with AES-256.
+
+49
+00:02:59,050 --> 00:03:01,450
+The website runs entirely in the browser:
+
+50
+00:03:01,630 --> 00:03:04,060
+you load the files, type your passphrase,
+
+51
+00:03:04,240 --> 00:03:07,320
+and it decrypts and analyses them on your own computer.
+
+52
+00:03:07,720 --> 00:03:08,710
+Nothing is uploaded.
+
+53
+00:03:09,110 --> 00:03:12,710
+It shows sessions per week, streaks, active minutes,
+
+54
+00:03:12,890 --> 00:03:15,040
+and the knee's range of motion over time.
+
+55
+00:03:16,467 --> 00:03:19,827
+Next, we want to record labelled sessions with our own straps,
+
+56
+00:03:20,007 --> 00:03:24,497
+with ethics approval, and check the angle against a reference measurement.
+
+57
+00:03:24,897 --> 00:03:27,697
+We also want to run the full pipeline on the board.
+
+58
+00:03:28,097 --> 00:03:31,657
+This is a research prototype, not a medical device,
+
+59
+00:03:31,837 --> 00:03:35,597
+but it shows that a cheap, private, comfortable rehab tracker
+
+60
+00:03:35,997 --> 00:03:37,057
+is within reach.
+
