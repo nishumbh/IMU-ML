@@ -1,51 +1,65 @@
-# Knee rehabilitation: IMU-only offline model training
+# Knee rehabilitation: two-pod knee brace, phone app and models
 
-Research pipeline for knee rehabilitation form assessment using KneE-PAD IMU
-data: verified release ingestion, preprocessing, subject-disjoint evaluation,
-and saved scikit-learn models. **Current scope is offline training and model
-storage, not embedded deployment.** This is not a clinical model or a
-safety-certified device.
+Two wearable pods (thigh and shank) record knee movement; a phone app collects the
+data, computes the knee angle and runs the form model. Research prototype: not a
+clinical model or a safety-certified device.
 
-The local `data/raw/dataset` release has 2,086 trials from 31 participants. Its
-48-channel layout, 148.14814814814815 Hz rate, units and nine source class IDs
-were checked against the [release metadata](https://zenodo.org/records/12112951)
-and [paper](https://doi.org/10.1038/s41597-025-04963-4). Separate squat, seated
-leg-extension and gait manifests preserve the two documented errors per task.
-Two gait files are empty and require explicit, recorded exclusion.
+## How it fits together (2026-12-09)
 
-**Important limits:** the reference models use all eight IMUs (48 channels),
-not a single-IMU knee brace. Use `--sensor-ids` to define a fixed subset and
-retrain/evaluate it separately. No injured-side swapping, mirroring or frame
-alignment is inferred. Generic manifest templates still need verified mappings
-for other releases. Supplementary pretraining/domain adaptation is not
-implemented. TensorFlow remains optional; embedded functionality is deferred.
-
-## Two-strap ESP32-C3 prototype
-
-For the **two-board MicroPython + ESP-NOW + master SD** implementation, see
-[`tech/iot/README.md`](tech/iot/README.md). It has hardcoded bench and provisioned
-OTA-capable iterations. Mechanical/electronics assets remain in `tech/designs/`.
-The older Arduino sketch below is a separate, single-board acquisition example.
-
-For the above-knee / below-knee two-IMU hardware, start with
-[docs/TWO_STRAP_TEAM_GUIDE.md](docs/TWO_STRAP_TEAM_GUIDE.md). It covers wiring,
-SD logging, sensor placement, CSV format and the local browser interface.
-
-```bash
-# Run from project root; review-only, no hardware/model required:
-PYTHONPATH=src python -m knee_rehab.interface
-# Enable offline research predictions using a separately trained 12-channel model:
-PYTHONPATH=src python -m knee_rehab.interface \
-  --model-dir artifacts/knee_pad_extension_two_imu_rf_v1
+```text
+ thigh pod (ESP32-C3-Zero + MPU6050) ── ESP-NOW 50 Hz ── shank pod (same hardware)
+   │  logs its own 6 channels to flash              │  logs its own 6 channels to flash
+   └──────── BLE (and Wi-Fi for the thigh) ─────────┘
+                         │ sync, setup, calibration, firmware updates (BLE OTA)
+                     Android app (android/)
+                         │ merge by session + seq, counts -> SI, calibration
+                         │ knee angle (knee_angle.py port), features, ONNX form model
+                     results for the user (and later the clinician)
 ```
 
-Open `http://127.0.0.1:8080` and upload the SD recording. The example Arduino
-logger is `firmware/two_imu_logger/two_imu_logger.ino` (two **MPU6050** modules;
-change drivers for other IMUs). This is SD-to-computer review, not live medical
-feedback or on-ESP32 inference. Firmware hardware testing remains outstanding.
-The two-sensor models were genuinely retrained on thigh/shank source sensors,
-not padded to imitate eight sensors. Their performance is limited; see the
-team guide before interpreting any prediction.
+| Part | Where | Status |
+|---|---|---|
+| Pod firmware (C++, PlatformIO) | `firmware/knee_pod_s3/` (old name; the boards are ESP32-C3-Zero) | builds; hardware tests open (`firmware/README.md`) |
+| App contract (BLE, log format, analysis steps) | `docs/APP_PROTOCOL.md` | written from the code |
+| Android app (Kotlin, Compose) | `android/` | MVP in progress (KB-071) |
+| Enclosure CAD (build123d) | `tech/cad/`, frozen revisions in `tech/cad/revisions/` | rev 8.1 |
+| Schematics, BOM, hardware guide | `tech/electronics_s3/`, `tech/BOM_S3.csv`, `docs/HARDWARE.md` | |
+| Knee angle (Python reference) | `src/knee_rehab/knee_angle.py` | validated on GAITEX with simulated pods (`docs/ANGLE_VALIDATION.md`) |
+| Form models | `src/knee_rehab/gaitex_train.py`, `docs/TRAINING_RESULTS.md` | GAITEX: 80% (4 classes, LOSO); KneE-PAD: 55-66% |
+| Phone model export (ONNX) | `src/knee_rehab/phone_export.py`, `artifacts/phone_model/` | with parity vectors for the app |
+| Journey website (browser only) | `web/` | reads the older `.kbx` files; not updated for the phone path |
+| Backlog | `docs/BACKLOG.md` | |
+
+**No model runs on the pods** (decided 2026-12-09): the pods only record and the app
+does the analysis. The on-device study (int8 TFLite, emlearn) is kept in
+`artifacts/edge_*` and `docs/TRAINING_RESULTS.md` as a record.
+
+## Data and models
+
+* **KneE-PAD** (`data/raw/dataset`, 2,086 trials, 31 participants): the original
+  training data. 48 channels at 148.148 Hz, squat, seated leg extension and gait with
+  two documented errors each. The two-IMU models (thigh + shank) reach 55-66% accuracy
+  leave-one-subject-out; the sensors and their placement differ from our pods.
+* **GAITEX** (Zenodo 15729056, 19 adults, markers + IMUs): used to validate the knee
+  angle and to train form models, with our pods simulated from the thigh and shank
+  marker clusters (`src/knee_rehab/gaitex.py`). See `docs/DATASETS.md`.
+
+```bash
+# Knee angle validation and form models on GAITEX (needs the extracted dataset)
+PYTHONPATH=src python -m knee_rehab.gaitex_validate --output-dir artifacts/gaitex_angle_validation
+PYTHONPATH=src python -m knee_rehab.gaitex_train --output-dir artifacts/gaitex_form
+PYTHONPATH=src python -m knee_rehab.phone_export --features artifacts/gaitex_form/features.npz \
+    --output-dir artifacts/phone_model/rgs_form        # needs: pip install -e '.[phone]'
+```
+
+## Legacy
+
+* `tech/iot/`: the earlier MicroPython two-board design (ESP-NOW protocol reference).
+* `firmware/two_imu_logger/`: single-board, two-IMU SD logger sketch.
+* `src/knee_rehab/interface.py`: local review page for SD CSV recordings.
+* `docs/SD_LOG_FORMAT.md` (`.kbx`): the encrypted SD format, retired with the SD card.
+
+The KneE-PAD training reference follows.
 
 ## Directory layout
 
@@ -67,7 +81,15 @@ team guide before interpreting any prediction.
 │   ├── evaluate.py                         # Fixed confusion matrices + false acceptance
 │   ├── export.py                           # Training-calibrated full-int8 TFLite export
 │   ├── check_resources.py                  # Fail-closed measured-resource gate
-│   └── train.py                            # CLI + artifacts/provenance
+│   ├── train.py                            # CLI + artifacts/provenance
+│   ├── knee_angle.py                       # Knee flexion from two IMUs (fixed and gravity-referenced modes)
+│   ├── angle_features.py                   # Per-rep features from the knee angle
+│   ├── gaitex.py                           # GAITEX loader, pod simulator, optical reference
+│   ├── gaitex_validate.py                  # Angle validation on GAITEX (KB-020)
+│   ├── gaitex_train.py                     # LOSO form classifiers on GAITEX (KB-030)
+│   ├── phone_export.py                     # ONNX export + parity vectors for the app
+│   ├── benchmark_edge.py                   # On-device model study (record only)
+│   └── secure_log.py                       # Retired .kbx SD format (reference)
 ├── scripts/create_demo_data.py             # SYNTHETIC mixed-format smoke test only
 ├── tests/
 │   ├── test_data_loader.py
@@ -76,7 +98,10 @@ team guide before interpreting any prediction.
 │   ├── test_resources.py
 │   └── test_export.py                      # Skipped without TensorFlow
 ├── docs/DATASETS.md                        # Mapping, alignment, labels, integration rules
-├── firmware/README.md                      # MCU numerical parity and memory acceptance
+├── firmware/knee_pod_s3/                    # Pod firmware (README: design, partitions, tests)
+├── android/                                # Phone app (Kotlin)
+├── web/                                    # Journey website (browser only)
+├── tech/cad/                               # Enclosure CAD and frozen revisions
 ├── data/
 │   ├── raw/                               # External, untracked, immutable sources
 │   ├── interim/                           # Verified conversions/alignment

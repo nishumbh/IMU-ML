@@ -1,18 +1,14 @@
-/* Button, RGB status LED and battery sense. Shared by both pods. */
+/* RGB status LED and battery sense. Shared by both pods. There is no button: the
+ * only input is the slide switch on the battery line. */
 #ifndef KP_UI_H
 #define KP_UI_H
 
 #include <stdint.h>
 
-typedef enum { UI_NONE = 0, UI_SHORT_PRESS, UI_LONG_PRESS } ui_event_t;
+/* Configures the LED and the battery ADC. */
+void ui_begin(void);
 
-/* Configures the LED and ADC. Button only when with_button is true (thigh). */
-void ui_begin(bool with_button);
-
-/* Debounced; call every 10 ms from loop(). A long press fires once, at the threshold. */
-ui_event_t ui_poll_button(void);
-
-/* Writes the RGB LED (WS2812 on GPIO47). Values 0..255. */
+/* Writes the RGB LED (WS2812 on GPIO10). Values 0..255. */
 void ui_led(uint8_t r, uint8_t g, uint8_t b);
 
 /* Battery voltage at BAT+ (divider already undone). NAN if the read failed. */

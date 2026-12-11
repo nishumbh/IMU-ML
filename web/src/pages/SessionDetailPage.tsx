@@ -1,14 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
+import { CartesianGrid, Cell, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, Tooltip, XAxis, YAxis } from 'recharts';
 import { analyzeSession, lsbFromHeader, segmentPitches } from '../lib/analysis';
 import { isComplete, type DecodedSession } from '../lib/types';
 import { db } from '../lib/db';
 import { CONFIG } from '../lib/config';
 
 import { downsampleSeries } from '../lib/series';
-import { SERIES_COLORS, AXIS_COLOR } from '../lib/palette';
+import { SERIES_COLORS, AXIS_COLOR, GRID_COLOR, TOOLTIP_STYLE } from '../lib/palette';
+import { StatTile } from '../components/StatTile';
 import { fmtDate, fmtDuration, fmtPct } from '../lib/format';
 import { downloadText } from '../lib/download';
 import { imuToCsv, inferToCsv, sessionToJson } from '../lib/exporters';
@@ -36,8 +37,11 @@ export function SessionDetailPage() {
   return (
     <section aria-labelledby="detail-heading">
       <p><Link to="/sessions">&larr; All sessions</Link></p>
-      <h1 id="detail-heading">Session {session.header.sessionNumber} on {session.header.deviceId}</h1>
-      <p className="muted">{fmtDate(stored.dateMs)} &middot; firmware {session.header.firmwareVersion}</p>
+      <h1 id="detail-heading">Session {session.header.sessionNumber}</h1>
+      <p className="lead">
+        {fmtDate(stored.dateMs)} &middot; pod {session.header.deviceId} &middot; firmware {session.header.firmwareVersion}
+        {partial ? null : <span className="badge good">Complete file</span>}
+      </p>
 
       {partial ? (
         <div className="notice warn" role="alert">
@@ -46,11 +50,12 @@ export function SessionDetailPage() {
       ) : null}
 
       <div className="tiles">
-        <div className="stat-tile"><div className="stat-label">Duration</div><div className="stat-value">{fmtDuration(analysis.durationS)}</div></div>
-        <div className="stat-tile"><div className="stat-label">Active</div><div className="stat-value">{fmtDuration(analysis.activeS)}</div></div>
-        <div className="stat-tile"><div className="stat-label">Correct form</div><div className="stat-value">{fmtPct(analysis.correctFormShare)}</div></div>
-        <div className="stat-tile"><div className="stat-label">Link loss</div><div className="stat-value">{analysis.linkLossPct.toFixed(1)}%</div></div>
-        <div className="stat-tile"><div className="stat-label">Exercises done</div><div className="stat-value">{analysis.exercisesDone}</div></div>
+        <StatTile label="Duration" value={fmtDuration(analysis.durationS)} />
+        <StatTile label="Active" value={fmtDuration(analysis.activeS)} />
+        <StatTile label="Correct form" value={fmtPct(analysis.correctFormShare)} hint="Share of model windows" />
+        <StatTile label="Link loss" value={`${analysis.linkLossPct.toFixed(1)}%`} hint="Shank samples missed" />
+        <StatTile label="Exercises done" value={String(analysis.exercisesDone)} />
+        <StatTile label="Battery" value={model.battery.value} hint={model.battery.hint} />
       </div>
 
       <figure className="card">
@@ -61,10 +66,10 @@ export function SessionDetailPage() {
           <div className="chart" role="img" aria-label={`Tilt of thigh and shank over ${model.signal.length} plotted points`}>
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={model.signal} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#8884" />
-                <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={(v: number) => `${Math.round(v)}s`} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+                <XAxis dataKey="t" type="number" domain={['dataMin', 'dataMax']} tickFormatter={fmtSeconds} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
                 <YAxis tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
-                <Tooltip />
+                <Tooltip {...TOOLTIP_STYLE} labelFormatter={(v) => `${Number(v).toFixed(1)} s`} formatter={(v) => `${Number(v).toFixed(1)} deg`} />
                 <Line type="linear" dataKey="thigh" name="Thigh" stroke={SERIES_COLORS[0]} dot={false} isAnimationActive={false} />
                 <Line type="linear" dataKey="shank" name="Shank" stroke={SERIES_COLORS[1]} dot={false} isAnimationActive={false} />
               </LineChart>
@@ -81,24 +86,48 @@ export function SessionDetailPage() {
           <div className="chart" role="img" aria-label={`${model.timeline.length} prediction windows over time`}>
             <ResponsiveContainer width="100%" height={220}>
               <ScatterChart margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#8884" />
-                <XAxis dataKey="t" type="number" name="Time" tickFormatter={(v: number) => `${Math.round(v)}s`} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
-                <YAxis dataKey="label" type="number" name="Class" allowDecimals={false} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
-                <Tooltip />
-                <Scatter data={model.timeline} fill={SERIES_COLORS[2]} isAnimationActive={false} />
+                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
+                <XAxis dataKey="t" type="number" name="Time" tickFormatter={fmtSeconds} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
+                <YAxis dataKey="label" type="number" name="Result" domain={[-0.5, 2.5]} ticks={[0, 1, 2]} allowDecimals={false}
+                  tickFormatter={(v: number) => (v === CONFIG.correctClass ? 'Correct' : `Error ${v}`)} width={64} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
+                <Tooltip {...TOOLTIP_STYLE} cursor={{ strokeDasharray: '3 3' }} content={<TimelineTip />} />
+                <Scatter data={model.timeline} isAnimationActive={false}>
+                  {model.timeline.map((w, i) => (
+                    <Cell key={i} fill={w.label === CONFIG.correctClass ? SERIES_COLORS[2] : SERIES_COLORS[1]} />
+                  ))}
+                </Scatter>
               </ScatterChart>
             </ResponsiveContainer>
           </div>
         )}
-        <p className="muted small">Class ids are listed in the error breakdown. Class {CONFIG.correctClass} is correct form; label 255 (reject) is not plotted.</p>
+        <p className="muted small">Each dot is one model window: green is correct form, orange is an error (hover for its name). Windows the model was unsure about are not shown.</p>
       </figure>
+
+      <section className="card" aria-labelledby="events-heading">
+        <h2 id="events-heading">What happened</h2>
+        {model.events.length === 0 ? (
+          <p className="muted">No events recorded.</p>
+        ) : (
+          <ul className="event-list">
+            {model.events.map((e, i) => (
+              <li key={i}>
+                <span className="event-time">{e.t === null ? 'start' : fmtClock(e.t)}</span>
+                <span>
+                  {e.text}
+                  {e.batteryMv > 0 ? <span className="muted small"> &middot; battery {(e.batteryMv / 1000).toFixed(2)} V</span> : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <section className="card" aria-labelledby="errors-heading">
         <h2 id="errors-heading">Error breakdown</h2>
         {analysis.errorBreakdown.length === 0 ? (
           <p>No errors predicted in this session.</p>
         ) : (
-          <table>
+          <div className="table-wrap"><table>
             <thead>
               <tr><th scope="col">Error type</th><th scope="col">Windows</th><th scope="col">Share of errors</th></tr>
             </thead>
@@ -111,16 +140,19 @@ export function SessionDetailPage() {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         )}
       </section>
 
       <section className="card" aria-labelledby="estimate-heading">
-        <h2 id="estimate-heading">Estimated knee range</h2>
+        <div className="card-head">
+          <h2 id="estimate-heading">Estimated knee range</h2>
+          <span className="badge warn">Uncalibrated estimate</span>
+        </div>
         {analysis.kneeEstimate ? (
           <p>
-            About {Math.round(analysis.kneeEstimate.lowDeg)} to {Math.round(analysis.kneeEstimate.highDeg)} degrees (range {Math.round(analysis.kneeEstimate.rangeDeg)}).{' '}
-            <span className="badge warn">Uncalibrated estimate</span>
+            About {Math.round(analysis.kneeEstimate.lowDeg)} to {Math.round(analysis.kneeEstimate.highDeg)} degrees (range {Math.round(analysis.kneeEstimate.rangeDeg)}).
+            Only compare it with your other sessions: it is not a measured angle.
           </p>
         ) : (
           <p className="muted">Not enough IMU samples to estimate.</p>
@@ -156,6 +188,67 @@ function buildModel(session: DecodedSession) {
   const signal = downsampleSeries(rows, CONFIG.maxPlotPoints);
   const timeline = session.infer
     .filter((w) => w.label !== CONFIG.rejectLabel)
-    .map((w) => ({ t: w.tMs / 1000, label: w.label }));
-  return { analysis, session, signal, timeline };
+    .map((w) => ({ t: w.tMs / 1000, label: w.label, name: className(w.exercise, w.label), exercise: exerciseName(w.exercise) }));
+
+  // Event times: each event carries the seq of the IMU sample just before it.
+  const tBySeq = new Map(session.imu.map((s) => [s.seq, s.tMs / 1000]));
+  const events = session.events.map((e) => ({
+    t: e.seq === null ? null : (tBySeq.get(e.seq) ?? null),
+    text: eventText(e.kind, e.payload),
+    batteryMv: e.batteryMv,
+  }));
+
+  const volts = session.events.map((e) => e.batteryMv).filter((mv) => mv > 0).map((mv) => mv / 1000);
+  const battery =
+    volts.length === 0
+      ? { value: 'n/a', hint: 'Not recorded' }
+      : volts.length === 1
+        ? { value: `${volts[0]!.toFixed(2)} V`, hint: 'At start' }
+        : { value: `${volts[0]!.toFixed(2)} V`, hint: `Start, ${volts[volts.length - 1]!.toFixed(2)} V at end` };
+
+  return { analysis, session, signal, timeline, events, battery };
+}
+
+function exerciseName(ex: number): string {
+  return CONFIG.exercises[ex] ?? `Exercise ${ex}`;
+}
+
+function className(ex: number, label: number): string {
+  return CONFIG.classNames[ex]?.[label] ?? (label === CONFIG.correctClass ? 'Correct form' : `Error ${label}`);
+}
+
+function eventText(kind: string, payload: number): string {
+  switch (kind) {
+    case 'start': return 'Recording started';
+    case 'stop': return 'Recording stopped';
+    case 'exercise_change': return `Exercise: ${exerciseName(payload)}`;
+    case 'low_battery': return 'Battery low warning';
+    default: return 'Unknown event';
+  }
+}
+
+/** Axis tick in seconds: one decimal for short sessions, so ticks never repeat. */
+function fmtSeconds(v: number): string {
+  return Math.abs(v) < 10 ? `${Number(v.toFixed(1))}s` : `${Math.round(v)}s`;
+}
+
+function fmtClock(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+interface TipProps {
+  active?: boolean;
+  payload?: { payload: { t: number; name: string; exercise: string } }[];
+}
+
+function TimelineTip({ active, payload }: TipProps) {
+  const p = active ? payload?.[0]?.payload : undefined;
+  if (!p) return null;
+  return (
+    <div style={{ ...TOOLTIP_STYLE.contentStyle, padding: '0.4rem 0.6rem' }}>
+      <div style={TOOLTIP_STYLE.labelStyle}>{fmtClock(p.t)} &middot; {p.exercise}</div>
+      <div>{p.name}</div>
+    </div>
+  );
 }

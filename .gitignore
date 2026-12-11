@@ -10,4 +10,12 @@ data/processed/*
 !data/processed/.gitkeep
 artifacts/*
 !artifacts/.gitkeep
+# The phone model (ONNX, model card, parity vectors) is small and the app needs it.
+!artifacts/phone_model/
 notebooks/.ipynb_checkpoints/
+
+# Phone screenshots and recordings (personal details on screen; the repo is public).
+project_video/public/app/
+
+# Crash dumps
+core.[0-9]*

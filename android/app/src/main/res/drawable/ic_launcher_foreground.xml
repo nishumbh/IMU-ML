@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PLACEHOLDER launcher mark (knee-angle mark in Forest). Replace with the Brace Yourself logo mark:
+     108 x 108 dp canvas, keep the artwork inside the centre 66 dp circle. See docs/APP_UX_PLAN.md section 3. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:strokeColor="#1F6140" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M36,32 L52,54 L44,80" />
+    <path android:strokeColor="#1F6140" android:strokeAlpha="0.6" android:strokeWidth="3.5" android:strokeLineCap="round"
+        android:pathData="M45.5,44.6 A12,12 0 0,1 48.6,63.3" />
+    <path android:fillColor="#1F6140" android:pathData="M52,54 m-5,0 a5,5 0 1,0 10,0 a5,5 0 1,0 -10,0" />
+</vector>

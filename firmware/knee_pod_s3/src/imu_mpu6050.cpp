@@ -36,7 +36,7 @@ bool imu_init(TwoWire &wire, uint8_t address) {
     if (!read_regs(wire, address, REG_WHO_AM_I, &who, 1) || who != WHO_AM_I_VALUE) return false;
     if (!write_reg(wire, address, REG_PWR_MGMT_1, 0x01)) return false; /* PLL, X gyro clock */
     delay(10);
-    bool ok = write_reg(wire, address, REG_SMPLRT_DIV, 19)  /* 1 kHz / (1+19) = 50 Hz */
+    bool ok = write_reg(wire, address, REG_SMPLRT_DIV, 39)  /* 1 kHz / (1+39) = 25 Hz */
            && write_reg(wire, address, REG_CONFIG, 0x05)    /* DLPF_CFG=5: 10 Hz */
            && write_reg(wire, address, REG_GYRO_CONFIG, 0x08)  /* FS_SEL=1: +/-500 deg/s */
            && write_reg(wire, address, REG_ACCEL_CONFIG, 0x08); /* AFS_SEL=1: +/-4 g */

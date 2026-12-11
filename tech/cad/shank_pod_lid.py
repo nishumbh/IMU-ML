@@ -1,4 +1,4 @@
-"""Shank pod lid: same lid as the thigh pod."""
+"""Shank pod lid: the same lid as the thigh pod."""
 from thigh_pod_lid import build_lid
 
 if __name__ == "__main__":

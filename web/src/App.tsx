@@ -6,11 +6,13 @@ import { SessionDetailPage } from './pages/SessionDetailPage';
 import { ImportPage } from './pages/ImportPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { NotFound } from './pages/NotFound';
+import { GuidePage } from './pages/GuidePage';
 
 const links = [
   { to: '/', label: 'Your journey' },
   { to: '/sessions', label: 'Sessions' },
   { to: '/import', label: 'Import' },
+  { to: '/guide', label: 'Using the pods' },
   { to: '/settings', label: 'Settings' },
 ];
 
@@ -19,7 +21,11 @@ export default function App() {
     <HashRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="site-header">
-        <div className="brand">Knee Brace Journey</div>
+        <div className="header-inner">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">KB</span>
+          Knee Brace Journey
+        </div>
         <nav aria-label="Main">
           <ul className="nav-list">
             {links.map((l) => (
@@ -31,6 +37,7 @@ export default function App() {
             ))}
           </ul>
         </nav>
+        </div>
       </header>
       <SafetyBanner />
       <main id="main" className="container" tabIndex={-1}>
@@ -39,6 +46,7 @@ export default function App() {
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/sessions/:id" element={<SessionDetailPage />} />
           <Route path="/import" element={<ImportPage />} />
+          <Route path="/guide" element={<GuidePage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>

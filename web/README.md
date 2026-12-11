@@ -54,8 +54,9 @@ System Access API where available (Chromium); other browsers get a multi-file pi
   marked partial. A tampered chunk stops decryption of that file with an error; later data
   is not shown.
 - Analysis constants (filter gain, gyro sign, class and exercise names, thresholds) live in
-  `src/lib/config.ts`. The gyro sign and the exercise and class names are marked TODO to
-  confirm against the firmware.
+  `src/lib/config.ts`. The exercise ids (1 squat, 2 extension, 3 gait), the event codes and
+  the `/KB/Snnnn.kbx` path match the thigh pod firmware. The gyro sign and the error class
+  names are still to be confirmed on real sensors and a trained model.
 
 ## Fixtures
 
@@ -76,7 +77,7 @@ src/
   lib/importer.ts     worker client; saves sessions (keeps the most complete copy)
   lib/exporters.ts    JSON and CSV export
   workers/            decrypt worker and its message protocol
-  pages/              Journey, Sessions, Session detail, Import, Settings
+  pages/              Journey, Sessions, Session detail, Import, Using the pods, Settings
   components/         import panel, safety banner, stat tile
   __fixtures__/       public test vectors
 ```

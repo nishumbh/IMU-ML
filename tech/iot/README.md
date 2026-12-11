@@ -1,5 +1,13 @@
 # Two-node knee-strap IoT codebase (MicroPython)
 
+> **Legacy (2026-12-08).** This MicroPython code is the original protocol reference
+> only. It speaks **wire v1** (18-byte requests) and logs to an SD card. The current
+> pods run the C firmware in `firmware/knee_pod_s3/`, which uses **wire v2** (19-byte
+> requests with a flags byte; v1 packets are rejected), logs to internal flash and
+> syncs to the phone over Bluetooth LE. See `firmware/README.md` and
+> `docs/APP_PROTOCOL.md`. The live tools are `tools/ble_share.py` and
+> `tools/chunk_codec.py` in this directory; they are not legacy.
+
 This is a separate codebase directory, **not a nested Git repository/submodule**.
 `../designs/` is unchanged. Example target: ESP32-C3 mini and **MPU6050**. “MPU”
 is a family, not a precise part number: MPU9250/6500 and other parts may need

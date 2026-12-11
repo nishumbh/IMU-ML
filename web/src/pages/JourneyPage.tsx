@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { StatTile } from '../components/StatTile';
 import { useJourney, useSessions } from '../hooks/useSessions';
-import { SERIES_COLORS, AXIS_COLOR } from '../lib/palette';
+import { SERIES_COLORS, AXIS_COLOR, GRID_COLOR, TOOLTIP_STYLE } from '../lib/palette';
 import { fmtPct } from '../lib/format';
 import { Link } from 'react-router-dom';
 
@@ -14,9 +14,15 @@ export function JourneyPage() {
     return (
       <section>
         <h1>Your journey</h1>
-        <p>
-          No sessions yet. <Link to="/import">Import files from your SD card</Link> to start. Everything is decrypted and kept in this browser.
-        </p>
+        <p className="lead">Your progress across every recorded session.</p>
+        <div className="empty">
+          <h2>No sessions yet</h2>
+          <p>Record a session with the pods, then import the files from the SD card. Everything stays in this browser.</p>
+          <p className="field-row" style={{ justifyContent: 'center' }}>
+            <Link className="button primary" to="/import">Import from SD card</Link>
+            <Link className="button" to="/guide">How to record a session</Link>
+          </p>
+        </div>
       </section>
     );
   }
@@ -38,6 +44,7 @@ export function JourneyPage() {
   return (
     <section aria-labelledby="journey-heading">
       <h1 id="journey-heading">Your journey</h1>
+      <p className="lead">Your progress across every recorded session.</p>
 
       <div className="tiles">
         <StatTile label="Sessions" value={String(sessions.length)} />
@@ -46,15 +53,16 @@ export function JourneyPage() {
         <StatTile label="Sessions this week" value={String(thisWeek?.count ?? 0)} />
       </div>
 
+      <div className="grid-2">
       <figure className="card">
         <figcaption>Sessions per week</figcaption>
         <div className="chart" role="img" aria-label={`Sessions per week, ${journey.sessionsPerWeek.map((w) => `${w.weekStart}: ${w.count}`).join('; ') || 'none'}`}>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={journey.sessionsPerWeek} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#8884" />
+              <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
               <XAxis dataKey="weekStart" tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
               <YAxis allowDecimals={false} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
-              <Tooltip />
+              <Tooltip {...TOOLTIP_STYLE} cursor={{ fill: '#8882' }} />
               <Bar dataKey="count" name="Sessions" fill={SERIES_COLORS[0]} />
             </BarChart>
           </ResponsiveContainer>
@@ -69,10 +77,10 @@ export function JourneyPage() {
           <div className="chart" role="img" aria-label={`Correct-form share by session for ${exerciseNames.join(', ')}`}>
             <ResponsiveContainer width="100%" height={260}>
               <LineChart data={correctRows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#8884" />
+                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
                 <XAxis dataKey="date" tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
                 <YAxis domain={[0, 100]} tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
-                <Tooltip />
+                <Tooltip {...TOOLTIP_STYLE} />
                 <Legend />
                 {exerciseNames.map((name, i) => (
                   <Line key={name} type="monotone" dataKey={name} name={name} stroke={SERIES_COLORS[i % SERIES_COLORS.length]} connectNulls dot />
@@ -83,9 +91,11 @@ export function JourneyPage() {
         )}
       </figure>
 
+      </div>
+
       <figure className="card">
-        <figcaption>
-          Estimated range of motion (degrees) <span className="badge warn">Uncalibrated estimate</span>
+        <figcaption className="card-head">
+          <span>Estimated range of motion (degrees)</span> <span className="badge warn">Uncalibrated estimate</span>
         </figcaption>
         <p className="muted small">
           Estimated from the thigh and shank tilt sensors. It has no calibration to your knee, so only the change over time is meaningful. Not a measured angle.
@@ -96,10 +106,10 @@ export function JourneyPage() {
           <div className="chart" role="img" aria-label={`Estimated range per session, ${journey.romTrend.map((r) => `${r.date}: ${Math.round(r.rangeDeg)} degrees`).join('; ')}`}>
             <ResponsiveContainer width="100%" height={240}>
               <LineChart data={journey.romTrend} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#8884" />
+                <CartesianGrid strokeDasharray="3 3" stroke={GRID_COLOR} />
                 <XAxis dataKey="date" tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
                 <YAxis tick={{ fill: AXIS_COLOR, fontSize: 12 }} />
-                <Tooltip formatter={(v) => `${Math.round(Number(v))} deg (estimate)`} />
+                <Tooltip {...TOOLTIP_STYLE} formatter={(v) => `${Math.round(Number(v))} deg (estimate)`} />
                 <Line type="monotone" dataKey="rangeDeg" name="Estimated range (deg)" stroke={SERIES_COLORS[1]} dot />
               </LineChart>
             </ResponsiveContainer>
@@ -108,10 +118,10 @@ export function JourneyPage() {
       </figure>
 
       <section className="card" aria-labelledby="milestones-heading">
-        <h2 id="milestones-heading">Milestones</h2>
-        <p>
-          {achieved.length} of {journey.milestones.length} reached.
-        </p>
+        <div className="card-head">
+          <h2 id="milestones-heading">Milestones</h2>
+          <span className="muted small">{achieved.length} of {journey.milestones.length} reached</span>
+        </div>
         <ul className="milestones">
           {journey.milestones.map((m) => (
             <li key={m.id} className={m.achieved ? 'done' : 'todo'}>

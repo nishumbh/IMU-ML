@@ -43,6 +43,7 @@ export function SettingsPage() {
   return (
     <section aria-labelledby="settings-heading">
       <h1 id="settings-heading">Settings</h1>
+      <p className="lead">Keys, exports and the data stored in this browser.</p>
 
       <section className="card" aria-labelledby="key-heading">
         <h2 id="key-heading">Passphrase and keys</h2>

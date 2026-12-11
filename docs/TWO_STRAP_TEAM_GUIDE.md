@@ -1,5 +1,12 @@
 # Two-strap ESP32-C3 prototype — teammate instructions
 
+> **Superseded (2026-12-08).** This guide describes the old workflow: an SD card in
+> the thigh pod (or cabled sensors) and a computer to read it. The current pods have
+> no SD card and no cable; they log to flash and sync to the phone app over
+> Bluetooth LE. See [APP_PROTOCOL.md](APP_PROTOCOL.md) and `firmware/README.md`.
+> The guide is kept for history; its safety notes still apply. The current guide is
+> [TEAM_GUIDE.md](TEAM_GUIDE.md).
+
 ## What works, and what does not
 
 This template logs **two six-axis IMUs**, one on the thigh above the knee and
@@ -115,7 +122,7 @@ time_ms,thigh_ax,thigh_ay,thigh_az,thigh_gx,thigh_gy,thigh_gz,shank_ax,shank_ay,
 
 ## 5. Start the local interface
 
-From the repository root (`/home/nish/dev/projects/ibd_ml` in this checkout):
+From the repository root:
 
 ```bash
 python -m venv .venv
