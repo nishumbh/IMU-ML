@@ -11,6 +11,9 @@ latest build.
 | [rev4](rev4/) | 66 x 60 x 27.7 | Wiring bay for pinned modules, internal deck on centre posts, switch and button holders, USB-C raised 6 mm |
 | [rev5](rev5/) | 66 x 60 x 27.7 | SD bay for the DFRobot V1.0 module, card opening on the +X wall, switch holder removed |
 | [rev6](rev6/) | 66 x 60 x 29.2 | Battery space for the PKCELL LP552035 with a plug parking spot, door keeper split around the lead |
+| [rev7](rev7/) | 42 x 55.9 x 24.6 | Small stack: ESP over IMU on posts with a 9.5 mm wire gap, battery and switch on the floor, no deck, no door, no SD, no button, no light pipe; one body and lid for both pods |
+| [rev8](rev8/) | 42 x 48.9 x 24.6 | No inner supports: ESP on an L ledge in the -X/-Y corner, IMU on the floor; switch moved to the top of the +X wall (notch open at the rim, lid closes it); battery right beside the stack; -Y snap tabs moved to +Y |
+| [rev8.1](rev8.1/) | 42 x 48.9 x 24.6 | Rev 8 with the USB-C opening in the -X wall moved 3 mm toward the wall centre (+Y) |
 
 ## Print an older revision
 Use the files in `revisions/<rev>/out/print/` and that folder's `PRINT_NOTES.md`.

@@ -1,13 +1,15 @@
-"""Snap-on lid for the thigh pod (and shank with thigh=False).
+"""Snap-on lid for both pods (shank_pod_lid.py imports build_lid(False)).
 
 Flat 3.0 mm plate with four cantilever snap tabs on the underside. Each tab has an
 outward bump that clicks into a pocket cut through the body wall (thigh_pod_body.py).
-No screws. To open: press each bump in through its pocket and lift the lid.
+No screws. To open: press each bump in through its pocket and lift the lid. The
+battery is changed by lifting the lid off (rev 7 has no battery door).
 
-Rev 4: no IMU pocket (the IMU moved to the wiring bay, its pins pointing down). The
-axis arrow is engraved 0.6 mm into the top, over the IMU, along its +X axis.
+Rev 7: a 3.0 mm window over the ESP32-C3-Zero RGB LED, so the status light shows. The
+axis arrow is engraved 0.6 mm into the top, over the IMU.
 
-Print: outer face on the bed. The tabs then grow straight up and need no support.
+Print: outer face on the bed. The tabs then grow straight up, and the window is a
+vertical hole, so no supports are needed.
 """
 import build123d as bd
 import common as C
@@ -58,12 +60,16 @@ def build_lid(thigh: bool = True) -> bd.Part:
     lid = _box((C.OUT_X, C.OUT_Y, C.LID_T), (0, 0, z0 + C.LID_T / 2))
     # Comfort: corners match the body; top edge chamfered (prints cleanly face-down).
     lid = bd.fillet(lid.edges().filter_by(bd.Axis.Z), radius=C.CORNER_R)
-    lid = bd.chamfer(lid.edges().group_by(bd.Axis.Z)[-1], length=C.LID_TOP_R)
+    lid = bd.chamfer(lid.edges().group_by(bd.Axis.Z)[-1], length=C.LID_TOP_R,
+                     length2=C.LID_TOP_V)
     lid = lid + snap_tabs()
-    px, py = C.IMU_CENTER   # arrow over the IMU, pointing along its +X axis
-    # Engraved arrow: cut from the top face, depth AXIS_ARROW_H.
+    px, py = C.IMU_CENTER   # arrow over the IMU, along the pod X axis (VERIFY vs the IMU)
     arrow = _arrow().moved(bd.Pos(px, py, C.OUT_Z - C.AXIS_ARROW_H))
     lid = lid - arrow
+    # RGB LED window: a vertical hole through the lid skin.
+    wx, wy = C.LED_WIN
+    lid = lid - bd.Cylinder(C.LED_WIN_D / 2, C.LID_T + 2.0).moved(
+        bd.Pos(wx, wy, C.CAV_Z_TOP - 1.0 + (C.LID_T + 2.0) / 2))
     lid.label = "thigh_pod_lid" if thigh else "shank_pod_lid"
     lid.color = "#2f6f8f"
     return lid

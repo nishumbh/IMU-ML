@@ -19,8 +19,6 @@ import assembly
 from thigh_pod_body import build_body
 from thigh_pod_lid import build_lid
 from strap_mount import build_plate, build_supports
-from battery_door import build_door
-from internal_deck import build_deck
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "out")
@@ -87,12 +85,12 @@ def write_3mf_multi(named_shapes, path, tol=0.02, ang=0.2):
 
 
 def overhang_faces(shape):
-    """Area (mm^2) of surface needing support: triangles facing down more than 45 deg
-    from vertical, excluding the bed contact (triangles at the minimum z).
+    """Sloped surface that needs support: triangles facing down more than 45 deg from
+    vertical, excluding the bed contact (triangles at the minimum z). A flat ceiling
+    (facing straight down) is a bridge, not an overhang, and is reported separately.
 
     Works on the tessellation, so curved faces (the plate arc) are judged per triangle.
-    Returns (triangle count, area, bridge area) where bridge area is the part of that
-    which faces straight down (horizontal ceilings, printed as bridges).
+    Returns (sloped triangle count, sloped area, flat bridge area) in mm^2.
     """
     zmin = shape.bounding_box().min.Z
     verts, tris = shape.tessellate(0.05, 0.1)
@@ -112,10 +110,11 @@ def overhang_faces(shape):
         cz = (p[2] + q[2] + r[2]) / 3.0
         if nz > limit or cz < zmin + 0.05:
             continue
-        count += 1
-        area += ta
         if nz < -0.99:
             bridge += ta
+            continue
+        count += 1
+        area += ta
     return count, area, bridge
 
 
@@ -137,12 +136,10 @@ def on_bed(shape):
 PRINT_JOBS = [
     ("01_thigh_pod_body", ["thigh_pod_body"]),
     ("02_thigh_pod_lid", ["thigh_pod_lid"]),
-    ("03_internal_decks_x2", ["internal_deck", "internal_deck"]),
-    ("04_battery_doors_x2", ["battery_door", "battery_door"]),
-    ("05_shank_pod_body", ["shank_pod_body"]),
-    ("06_shank_pod_lid", ["shank_pod_lid"]),
-    ("07_strap_plate_thigh", ["strap_plate_thigh"]),
-    ("08_strap_plate_shank", ["strap_plate_shank"]),
+    ("03_shank_pod_body", ["shank_pod_body"]),
+    ("04_shank_pod_lid", ["shank_pod_lid"]),
+    ("05_strap_plate_thigh", ["strap_plate_thigh"]),
+    ("06_strap_plate_shank", ["strap_plate_shank"]),
 ]
 JOB_GAP = 8.0
 
@@ -190,7 +187,7 @@ def main() -> int:
     do_export = "--no-export" not in sys.argv
 
     print("== 1. assembly interference check ==")
-    n_problems = assembly.check(True) + assembly.check(False)
+    n_problems = assembly.check(True)
     if n_problems:
         print(f"FAILED: {n_problems} interference(s)")
         return 1
@@ -203,8 +200,6 @@ def main() -> int:
         "shank_pod_lid": build_lid(False),
         "strap_plate_thigh": build_plate(C.R_THIGH, "strap_plate_thigh"),
         "strap_plate_shank": build_plate(C.R_SHANK, "strap_plate_shank"),
-        "battery_door": build_door(),
-        "internal_deck": build_deck(),
     }
     orient = {
         "thigh_pod_body": ("bottom on bed", lambda s: s),
@@ -213,8 +208,6 @@ def main() -> int:
         "shank_pod_lid": ("outer face on bed", flip),
         "strap_plate_thigh": ("saddle top on bed, built-in fins under the wings", flip),
         "strap_plate_shank": ("saddle top on bed, built-in fins under the wings", flip),
-        "battery_door": ("top face down, lying flat", flip),
-        "internal_deck": ("bottom on bed, rails up", on_bed),
     }
 
     print("\n== 3. export ==")
@@ -223,10 +216,8 @@ def main() -> int:
             export(part, stem)
             print(f"  {stem}.step / .stl / .3mf written to tech/cad/out/ (assembly orientation)")
     if do_export:
-        for th in (True, False):
-            stem = f"assembly_{'thigh' if th else 'shank'}"
-            bd.export_step(assembly.view(th), os.path.join(OUT, stem + ".step"))
-            print(f"  {stem}.step written (body, deck, door and component envelopes, lid off)")
+        bd.export_step(assembly.view(False), os.path.join(OUT, "assembly_pod.step"))
+        print("  assembly_pod.step written (body and component envelopes, lid off)")
         print("  print jobs, in order:")
         write_jobs(parts, orient)
 
@@ -234,8 +225,6 @@ def main() -> int:
     wall_rules = {
         "outer wall": C.WALL,
         "lid skin under arrow": C.LID_T - C.AXIS_ARROW_H,
-        "internal deck": C.DECK_T,
-        "button holder walls": C.HOLDER_T,
         "magnet floor under 1.6 mm pocket": C.FLOOR - C.POD_MAG_POCKET,
         "plate thickness": C.PLATE_T,
         "plate magnet skin": C.PLATE_T - C.PLATE_MAG_POCKET,
@@ -245,19 +234,20 @@ def main() -> int:
         print(f"  {label:42s} {value:4.2f} mm  {flag}")
     # Snap tabs are flex parts, thinner than a wall on purpose.
     print(f"  {'snap tab (flex part, 3 perimeters)':42s} {C.SNAP_T:4.2f} mm  flex, test print")
-    print(f"  {'module corner guides / battery rails (3 lines)':42s} {C.GUIDE_T:4.2f} mm  locating only")
+    print(f"  {'ESP / switch ledges (steep chamfer under)':42s} {C.LEDGE_T:4.2f} mm  flat, then 34 deg from vertical")
     for stem, part in parts.items():
         label, fn = orient[stem]
         oriented = fn(part)
         n, area, bridge = overhang_faces(oriented)
-        print(f"  {stem:20s} [{label}] surfaces >45deg from vertical: {n:4d} triangles,"
-              f" {area:7.1f} mm^2 (flat bridges {bridge:6.1f} mm^2)")
+        verdict = "none, no supports" if n == 0 else f"{n} triangles: SUPPORT NEEDED"
+        print(f"  {stem:20s} [{label}] unsupported overhangs (sloped >45deg): {verdict}"
+              f" [{area:.1f} mm^2]; flat bridges {bridge:.1f} mm^2")
 
     print("\n== 5. bounding boxes (mm, as built) ==")
     for stem, part in parts.items():
         s = part.bounding_box().size
         print(f"  {stem:20s} {s.X:7.2f} x {s.Y:6.2f} x {s.Z:6.2f}")
-    print(f"\nDone ({C.REVISION}). Freeze this revision with: python tech/cad/freeze_revision.py")
+    print(f"\nDone ({C.REVISION}, not frozen yet). Freeze after review with: python tech/cad/freeze_revision.py")
     return 0
 
 

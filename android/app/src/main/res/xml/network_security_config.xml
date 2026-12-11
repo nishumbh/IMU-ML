@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The only HTTP this app makes is the thigh's Wi-Fi sync: plain HTTP to the pod's DHCP address on
+  the home LAN (port 8080). A network security config matches host names only (exact or
+  subdomain), never IP ranges, so "any private IPv4" cannot be expressed here and the pod's
+  address is not known at build time. Cleartext is therefore permitted in base-config, and the app
+  itself confines it: PodHttpTransport accepts only 10/8, 172.16/12, 192.168/16 and 169.254/16
+  literals. The pod's answers are AES-256-GCM sealed and every request carries an HMAC (firmware
+  README "Wi-Fi sync"), so TLS would add nothing but certificate handling on the pod.
+  See android/README.md "Wi-Fi sync".
+-->
+<network-security-config xmlns:tools="http://schemas.android.com/tools">
+    <!-- Deliberate (see above): lint InsecureBaseConfiguration. -->
+    <base-config cleartextTrafficPermitted="true" tools:ignore="InsecureBaseConfiguration">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

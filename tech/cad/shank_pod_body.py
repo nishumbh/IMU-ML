@@ -1,4 +1,4 @@
-"""Shank pod body: same tray as the thigh pod, without the microSD slot and button."""
+"""Shank pod body: the same tray as the thigh pod (rev 7 has one body for both pods)."""
 from thigh_pod_body import build_body
 
 if __name__ == "__main__":

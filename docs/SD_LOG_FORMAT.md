@@ -1,5 +1,12 @@
 # KBX1: encrypted SD session log format
 
+> **Superseded (2026-12-08): the SD path is retired.** The pods have had no SD card
+> since CAD rev 7; each pod now logs its own 6 channels to internal flash and the
+> phone syncs them over Bluetooth LE. The current format and protocol are in
+> [APP_PROTOCOL.md](APP_PROTOCOL.md) and `firmware/README.md`. The `.kbx` layouts
+> below are kept as a reference (the Python reader and the website still read them);
+> no current firmware writes them.
+
 Status: version 1, draft for the firmware (`firmware/knee_pod_s3/`), Python tools
 (`src/knee_rehab/secure_log.py`) and website (`web/`) implementers.
 This file is the source of truth. The Python reference implementation must match

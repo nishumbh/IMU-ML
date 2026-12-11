@@ -1,3 +1,7 @@
+# LEGACY (2026-12-08): MicroPython reference, wire v1. The C firmware in
+# firmware/knee_pod_s3 speaks wire v2 (19-byte requests with a flags byte; see
+# lib/pod_core/include/pod_core.h) and rejects v1 packets. Do not use this module
+# to talk to current pods.
 """Small, strictly validated ESP-NOW packets and host-testable pairing state.
 
 Wire v1 (independent of deployment iteration): little endian version u8,

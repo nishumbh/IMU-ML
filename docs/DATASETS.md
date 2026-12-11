@@ -56,6 +56,62 @@ manifest; `metadata.json` records its original location and hash. Keep that
 original manifest location when replaying training, or explicitly rebase the
 paths when relocating data. See the README for generation/training commands.
 
+## GAITEX (angle validation and form models)
+
+Spilz et al., "GAITEX: human motion dataset from impaired gait and rehabilitation
+exercises of inertial and optical sensor data", data on Zenodo
+[15729056](https://zenodo.org/records/15729056) (preprint 15792584). 19 healthy adults;
+Qualisys markers at 100 Hz (35 anatomical, plus 4 on each IMU housing); 9 Xsens MTw
+Awinda IMUs (orientation quaternions only, no raw accelerometer or gyro); OpenSim models
+and IMU-driven inverse kinematics; rep and bout labels.
+
+**Local copy.** Only the files we use, pulled out of the 17.7 GB `data.zip` with HTTP
+range requests (entries are stored uncompressed) into
+`~/Development/datasets/gaitex/extract/<subject>/<exercise>/`: marker CSV, raw Xsens CSV,
+OpenSim `.mot`, `metadata_*.json`, `timestamps_*.csv` for `rgs`, `ng`, `gwo` (about 7.5 GB),
+and metadata and labels for every trial. `knee_rehab.gaitex.DEFAULT_ROOT` points there.
+
+**Exercise codes (paper, Table 1) and how we use them**
+
+| Code | Exercise | Variants (labels) | Used for |
+|---|---|---|---|
+| `rd` | Resisted dorsiflexion (ankle) | correct, toes, supination, pronation | not used (knee barely moves) |
+| `rgs` | Resisted gait simulation (half a gait cycle on the right leg) | correct, flexion, abduction, stork | angle validation; 4-class form model |
+| `ng` | Treadmill walking at three speeds | v0, v1, v2 (speed in km/h in a 4th column) | angle validation; "normal" gait |
+| `gwo` | The same with a right knee orthosis locking flexion at 0 deg | v0, v1, v2 | angle validation; "knee locked" gait |
+
+There is **no squat and no seated knee extension** in GAITEX, so it cannot replace
+KneE-PAD or our own recordings for those exercises.
+
+**Quirks handled in `knee_rehab.gaitex`**
+
+- Lost markers are exported as NaN **or exactly (0, 0, 0)**; both are gaps.
+- Short marker label swaps (for example R_FTC jumping 30 cm for 0.4 s) are found as a
+  pair of jumps of more than 6 cm between two 100 Hz samples, at most 2 s apart, and
+  treated as gaps. (A running-median test was tried first and wrongly flagged normal
+  ankle motion in treadmill gait.)
+- What cleaning misses is masked, not fixed: the simulation is marked invalid where
+  either marker cluster's rigid-fit residual exceeds 2 cm, and the optical reference
+  where the knee angle jumps more than 8 deg in 10 ms. Metrics use only valid samples;
+  trials whose two references disagree (correlation below 0.9, for example austra/ng,
+  where the OpenSim result is broken) are reported but left out of the "trusted" summary.
+- `gwo` (knee locked): the knee hardly bends, so axis signs cannot be found from the
+  trial itself; the same subject's `ng` calibration is reused (`gaitex.CALIBRATE_ON`).
+- `neves/rgs` has no R_FME (medial epicondyle) column: no knee centre, so the trial is
+  skipped and listed in the outputs.
+- `ng`/`gwo` label files have a 4th column (treadmill speed).
+- Delayed T-poses (Etsuko rgs, Julia rd, Erna ng and gwo, Yaxkin rgs): `start_ts` in the
+  metadata gives the calibration time; our standing window starts there.
+- Laurel gwo: the right tibia Xsens was mounted 180 deg turned. We simulate pods from the
+  markers, so this does not affect us.
+
+**Simulated pods.** See `src/knee_rehab/gaitex.py`: orientation from the R_THI1..4 and
+R_SHIN1..4 clusters (Kabsch), accelerometer = R^T (centroid acceleration + g),
+gyro from the rotation, then MPU6050 effects (10 Hz DLPF, 50 Hz, noise, residual bias,
++-4 g / +-500 deg/s counts). The thigh cluster sits on soft tissue (marker distances
+change by up to 3.5 cm), so the simulated thigh gyro is noisier than a strapped pod
+would be; real-pod recordings are still needed (KB-043).
+
 ## Sources and intended use
 
 | Source | Loader input | Intended use / important constraint |

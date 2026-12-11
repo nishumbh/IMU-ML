@@ -7,7 +7,7 @@
 
 #include <Wire.h>
 
-/* Configures +/-4 g, +/-500 deg/s, DLPF 10 Hz, 50 Hz output (SMPLRT_DIV=19).
+/* Configures +/-4 g, +/-500 deg/s, DLPF 10 Hz, 25 Hz output (SMPLRT_DIV=39).
  * Returns false if WHO_AM_I is not 0x68 or any write fails. */
 bool imu_init(TwoWire &wire, uint8_t address);
 

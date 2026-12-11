@@ -1,7 +1,12 @@
 # Name,     Type, SubType,  Offset,   Size,     Flags
-# Flash is 4 MB (ESP32-S3FH4R2). No OTA: no ota_0/ota_1/otadata, so the factory app boots.
+# ESP32-C3-Zero (ESP32-C3FH4): 4 MB in-package flash. A/B OTA layout.
+# No coredump partition. "log" is LittleFS (subtype spiffs is the generic data
+# subtype that LittleFS mounts by label): each pod's own flash log.
+# NOTE: ESP32-C3 requires app partitions 0x10000-aligned, so ota_0 starts at
+# 0x20000 (not 0x12000); otadata occupies 0x10000-0x12000, leaving a 56KB gap.
 nvs,        data, nvs,      0x9000,   0x6000,
 phy_init,   data, phy,      0xF000,   0x1000,
-factory,    app,  factory,  0x10000,  0x300000,
-coredump,   data, coredump, 0x310000, 0x10000,
-spiffs,     data, spiffs,   0x320000, 0xE0000,
+otadata,    data, ota,      0x10000,  0x2000,
+ota_0,      app,  ota_0,    0x20000,  0x180000,
+ota_1,      app,  ota_1,    0x1A0000, 0x180000,
+log,        data, spiffs,   0x320000, 0xE0000,

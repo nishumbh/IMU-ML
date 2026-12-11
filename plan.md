@@ -1,5 +1,17 @@
 # Knee Brace: plan for ESP32-S3 hardware, on-device ML, encrypted logs and a journey website
 
+> **Status (2026-12-08).** This is the original plan; it is kept as written. Parts of
+> it are superseded: the boards are **ESP32-C3-Zero**, not ESP32-S3 / LOLIN S3 Mini
+> (the `knee_pod_s3` directory keeps its old name); there is **no SD card** (removed
+> in CAD rev 7), so the encrypted SD `.kbx` log is retired and each pod logs its own
+> 6 channels to internal flash; there is **no TP4056 or in-pod charging** (swappable
+> cells charged outside the pod); data reaches the user through a **phone app over
+> Bluetooth LE** (Wi-Fi sync in progress); and (2026-12-09) **no model runs on the
+> pods**: the phone app computes the knee angle and runs the form model (ONNX) on synced
+> data, so Phase 1's flash budget and Phase 3's TFLM inference no longer apply. Current references:
+> `docs/APP_PROTOCOL.md` (app contract), `firmware/README.md` (firmware design),
+> `docs/HARDWARE.md` (hardware), `docs/BACKLOG.md` (open work).
+
 ## Context
 The repo is a research ML pipeline: scikit-learn random forests trained on KneE-PAD, scored by leaving one subject out at a time (LOSO). Around it sit three hardware designs that disagree with each other:
 - an ESP32-C3 round PCB pod (KiCad has defects, and the STL/STEP files have no CAD source);

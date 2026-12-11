@@ -10,8 +10,10 @@
  *   GPIO2, GPIO8, GPIO9   strapping pins (GPIO9 is also the on-board BOOT button)
  *   GPIO10                on-board WS2812 RGB LED (used as the status LED)
  *   GPIO18, GPIO19        native USB D-/D+ (serial and flashing)
- *   GPIO21                UART0 TX: the ROM boot log drives it at power-up, so a
- *                         button to GND there could short a driven output
+ *   GPIO21                UART0 TX: driven by the ROM boot log at power-up
+ *
+ * Bluetooth LE (thigh) uses the radio, not GPIO. The pod has no button and no
+ * SD card: its only input is the slide switch on the battery line.
  *
  * ADC: only ADC1 (GPIO0..GPIO4) is used, because ADC2 cannot be read while
  * Wi-Fi/ESP-NOW is active.
@@ -28,18 +30,8 @@
 #define PIN_I2C_SDA 1
 #define PIN_I2C_SCL 3
 
-/* microSD on SPI (FSPI default pins on the C3). Thigh pod only. 3.3 V card module. */
-#define PIN_SD_SCK 4
-#define PIN_SD_MISO 5
-#define PIN_SD_MOSI 6
-#define PIN_SD_CS 7
-
-/* Tactile button to GND, internal pull-up. Thigh pod only. GPIO20 is UART0 RX: an
- * input during boot, so a press at power-up is harmless. Serial runs over native USB. */
-#define PIN_BUTTON 20
-
 /* Battery sense: BAT+ -> 100 k -> ADC node -> 100 k -> GND (halves 4.2 V to 2.1 V).
- * ADC1_CH0. The divider is the only thing on this node. */
+ * ADC1_CH0. The divider is the only thing on this node. Both pods. */
 #define PIN_BATTERY_ADC 0
 #define BATTERY_DIVIDER_RATIO 2.0f
 

@@ -139,7 +139,8 @@ export function estimateKneeRange(imu: readonly ImuRecord[], lsb: Lsb): KneeEsti
   const flexRaw = thigh.map((t, i) => CONFIG.estimate.flexionSign * (t - (shank[i] ?? t)));
   const t0 = linkUp[0]?.tMs ?? 0;
   const standing = flexRaw.filter((_, i) => ((linkUp[i]?.tMs ?? t0) - t0) / 1000 <= CONFIG.estimate.standingSeconds);
-  const zero = standing.length >= 2 ? percentile(standing, 50) : (flexRaw[0] ?? 0);
+  // Mean of the standing window: the same rule as knee_rehab.knee_angle and the pods.
+  const zero = standing.length >= 2 ? standing.reduce((a, b) => a + b, 0) / standing.length : (flexRaw[0] ?? 0);
   const flex = flexRaw.map((v) => v - zero);
   const lowDeg = percentile(flex, CONFIG.estimate.lowPercentile);
   const highDeg = percentile(flex, CONFIG.estimate.highPercentile);

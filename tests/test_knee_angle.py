@@ -7,7 +7,9 @@ from knee_rehab.knee_angle import (
     accel_tilt_deg,
     complementary_tilt_deg,
     estimate_knee_angle,
+    estimate_knee_angle_auto,
 )
+from scipy.spatial.transform import Rotation
 
 G = 9.80665
 FS = 50.0
@@ -127,6 +129,75 @@ class KneeEstimateTests(unittest.TestCase):
         t = np.arange(10) / FS
         with self.assertRaises(ValueError):
             estimate_knee_angle(t, np.zeros((10, 5)), np.zeros((10, 6)))
+
+
+def _remount(seg: np.ndarray, rot: Rotation) -> np.ndarray:
+    """Readings of the same motion from a sensor turned by ``rot`` on the segment."""
+    m = rot.as_matrix()
+    return np.hstack([seg[:, :3] @ m, seg[:, 3:6] @ m])
+
+
+def _flexion_trial():
+    t = np.arange(0, 20, 1 / FS)
+    move = np.clip(t - 2.5, 0, None)
+    cycle = np.sin(np.pi * 0.5 * move) ** 2  # 0..1, a rep every 2 s
+    thigh = 5.0 + 30.0 * cycle
+    shank = -2.0 - 45.0 * cycle  # knee flexion 0..75 deg
+    return t, thigh, shank, 75.0 * cycle
+
+
+class AutoAxisTests(unittest.TestCase):
+    def test_auto_matches_fixed_mode_for_y_mounting(self):
+        t, thigh, shank, truth = _flexion_trial()
+        rng = np.random.default_rng(1)
+        th = simulate_segment(thigh, t, accel_noise=0.05, gyro_noise=0.005, rng=rng)
+        sh = simulate_segment(shank, t, accel_noise=0.05, gyro_noise=0.005, rng=rng)
+        fixed = estimate_knee_angle(t, th, sh)
+        auto, calib = estimate_knee_angle_auto(t, th, sh)  # known axis = +Y
+        self.assertLess(np.max(np.abs(auto.flexion_deg - fixed.flexion_deg)), 0.5)
+        self.assertGreater(abs(calib.thigh_axis[1]), 0.99)
+
+    def test_auto_handles_any_mounting(self):
+        t, thigh, shank, truth = _flexion_trial()
+        for seed in range(6):
+            rng = np.random.default_rng(seed)
+            th = _remount(simulate_segment(thigh, t, accel_noise=0.05, gyro_noise=0.005, rng=rng),
+                          Rotation.random(random_state=seed))
+            sh = _remount(simulate_segment(shank, t, accel_noise=0.05, gyro_noise=0.005, rng=rng),
+                          Rotation.random(random_state=100 + seed))
+            res, _ = estimate_knee_angle_auto(t, th, sh, method="pca")
+            rmse = float(np.sqrt(np.mean((res.flexion_deg - truth) ** 2)))
+            self.assertLess(rmse, 1.5, f"seed {seed}")
+
+    def test_known_axis_tolerates_strap_tilt(self):
+        # Pod tilted 10 deg on the strap and turned 15 deg about the leg: the known
+        # axis is then a little off, and gravity referencing keeps the error small.
+        t, thigh, shank, truth = _flexion_trial()
+        tilt = Rotation.from_euler("zx", [15, 10], degrees=True)
+        th = _remount(simulate_segment(thigh, t), tilt)
+        sh = _remount(simulate_segment(shank, t), tilt)
+        res, _ = estimate_knee_angle_auto(t, th, sh)
+        rmse = float(np.sqrt(np.mean((res.flexion_deg - truth) ** 2)))
+        self.assertLess(rmse, 3.0)
+
+    def test_known_axis_per_pod(self):
+        # Shank IMU turned 90 deg in the pod: its flexion axis is sensor -X.
+        t, thigh, shank, truth = _flexion_trial()
+        th = simulate_segment(thigh, t)
+        sh = _remount(simulate_segment(shank, t), Rotation.from_euler("z", 90, degrees=True))
+        res, _ = estimate_knee_angle_auto(t, th, sh, known_axis=((0, 1, 0), (1, 0, 0)))
+        plain = estimate_knee_angle(t, th, simulate_segment(shank, t))
+        # Same result as the fixed mode with both IMUs mounted as documented.
+        self.assertLess(np.max(np.abs(res.flexion_deg - plain.flexion_deg)), 0.05)
+
+    def test_hinge_fit_finds_axis_for_clean_hinge(self):
+        t, thigh, shank, truth = _flexion_trial()
+        # Add some out-of-plane thigh motion so the hinge fit has information.
+        th = _remount(simulate_segment(thigh, t), Rotation.from_euler("x", 30, degrees=True))
+        sh = simulate_segment(shank, t)
+        res, calib = estimate_knee_angle_auto(t, th, sh, method="hinge")
+        rmse = float(np.sqrt(np.mean((res.flexion_deg - truth) ** 2)))
+        self.assertLess(rmse, 2.0)
 
 
 if __name__ == "__main__":
