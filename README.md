@@ -4,6 +4,9 @@ Two wearable pods (thigh and shank) record knee movement; a phone app collects t
 data, computes the knee angle and runs the form model. Research prototype: not a
 clinical model or a safety-certified device.
 
+**Documentation site:** `site/` (user guide, design story and tech docs).
+**Want to help?** See [Contributing](#contributing).
+
 ## How it fits together (2026-12-09)
 
 ```text
@@ -375,3 +378,44 @@ Conversion and CNN runtime were not exercised in the initial environment
 because TensorFlow was absent; `tests/test_export.py` runs conversion when the
 extra is installed. See [firmware/README.md](firmware/README.md) for the strict
 resource gate and required target measurements.
+
+## Contributing
+
+Bug reports, fixes, build notes and ideas are welcome.
+
+**Report a problem** by [opening an issue](https://github.com/nishumbh/IMU-ML/issues). Say what you
+did, what you expected and what happened, plus the firmware version, pod (thigh or shank), CAD
+revision and phone. The repository is public: **never post** pairing codes, keys, Wi-Fi details,
+Bluetooth or MAC addresses, serial logs that contain them, or anyone's movement recordings.
+
+**Send a change**
+
+1. Fork the repository and make a branch from `main`.
+2. Keep each pull request to one change.
+3. Run the checks for what you touched:
+
+   | You changed | Run |
+   |---|---|
+   | Firmware | `sh firmware/knee_pod_s3/test/host/run.sh` and `cd firmware/knee_pod_s3 && pio run -e thigh -e shank` |
+   | BLE/Wi-Fi tools or Python | `pip install -e '.[dev]' && pytest tests tech/iot/tests` |
+   | Android app | `cd android && ./gradlew :protocol:test :app:assembleDebug` |
+   | Website | `cd site && npm ci && npm run build` |
+   | Enclosure CAD | `python tech/cad/build_all.py` (needs build123d) |
+
+4. Open a pull request. Say what changed, why, and what you tested. Say if you did **not** try it
+   on real pods.
+
+**Ground rules**
+
+- A protocol or file format change updates the firmware, `ble_share.py`, the Android app and
+  `docs/APP_PROTOCOL.md` together.
+- A new enclosure design gets a new `REVISION` in `tech/cad/common.py` and is frozen with
+  `tech/cad/freeze_revision.py`. Never overwrite a frozen revision.
+- This is not a medical device. Do not add medical claims, and do not record other people without
+  consent and any ethics approval you need.
+
+## License
+
+[MIT](LICENSE). Contributions are accepted under the same license. Third-party material keeps its
+own terms: the Nunito font (SIL OFL), libraries, the datasets used for training and validation, and
+the Remotion skill files in `project_video/`.

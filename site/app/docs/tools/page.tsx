@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Code } from "@/components/ui";
 
 export const metadata: Metadata = { title: "Tools and hacking" };
@@ -31,10 +32,8 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk`}</Code>
         <li><strong>Write another client:</strong> check your decoder against the test vectors in <code>firmware/knee_pod_s3/test/host/</code>.</li>
         <li><strong>Use the pods elsewhere:</strong> they are two synchronised 6-axis loggers. Elbow, ankle, a door hinge.</li>
       </ul>
-      <h2>Before you send a change</h2>
-      <Code>{`sh firmware/knee_pod_s3/test/host/run.sh
-(cd firmware/knee_pod_s3 && pio run -e thigh -e shank)
-python -m unittest discover -s tech/iot/tests`}</Code>
+      <h2>Made something better?</h2>
+      <p><Link href="/docs/contribute">Send it back to us</Link>.</p>
     </>
   );
 }
