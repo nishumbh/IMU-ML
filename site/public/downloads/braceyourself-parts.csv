@@ -1,0 +1,22 @@
+part,quantity_for_two_pods,spec,estimated_unit_price_usd,category
+Waveshare ESP32-C3-Zero,2,"ESP32-C3FH4, 4 MB in-package flash, 400 KB SRAM, no PSRAM, USB-C, WS2812 RGB LED on GPIO10, castellated pads, 5V pad input 3.7-6 V",5.00,electronics
+GY-521 MPU6050 breakout,2,"6-axis IMU, I2C, 3.3 V supply, AD0 address pin",2.50,electronics
+"1S LiPo cell, protected (in the pod)",2,"PKCELL LP552035: rechargeable 3.7 V nominal, 350 mAh, 5.5 x 20 x 35 mm (one listing says 5.2 x 19.6 x 36), built-in protection (PCM), JST-PH 2-pin lead at least 60 mm",5.00,electronics
+"1S LiPo cell, protected (spare, for swapping)",2,Same as the in-pod cell,5.00,electronics
+External 1S LiPo charger,1,"USB powered, 4.2 V CC/CV, charge current selectable at 350 mA or below (1C for the 350 mAh LP552035), JST-PH input or with JST-PH adapter lead",8.00,electronics
+Slide switch SS12D00,2,"SPDT slide switch, through-hole, used as SPST on the battery line",0.30,electronics
+Schottky diode SS14,2,"40 V, 1 A, SMA or DO-214AC",0.05,electronics
+"Resistor 100k, 1%",4,"0.25 W, through-hole or 0805",0.02,electronics
+JST-PH 2-pin socket with leads (pod side),2,"JST-PH 2.0 mm pitch, mates with the cell's plug, about 60 mm leads",0.50,electronics
+Silicone-insulated wire,1,"26 or 28 AWG, multi-colour, one spool",8.00,electronics
+Heat-shrink tubing assortment,1,"Assorted diameters, 2:1 shrink",5.00,electronics
+Double-sided foam tape,1,"Thin (about 1 mm), electronics-safe, small roll or pads",3.00,mechanical
+PETG filament (kg),0.3,"1.75 mm; pod bodies and lids, plus one fit-test set",20.00,mechanical
+TPU 95A filament (kg),0.05,1.75 mm; magnetic strap plates,25.00,mechanical
+N52 magnet disc 6 x 1.5 mm,6,"Diameter 6 mm, thickness 1.5 mm",0.30,mechanical
+N52 magnet disc 6 x 1.0 mm,6,"Diameter 6 mm, thickness 1.0 mm",0.30,mechanical
+Elastic hook-and-loop strap,2,"38 mm wide, about 60 cm per strap, thin enough to fold round the 3 mm strap bar gap",2.00,mechanical
+Foam pad or neoprene strip,2,"Skin-contact padding, thin, cut to strap width",1.00,mechanical
+Soldering iron and solder with flux,1,"Temperature-controlled iron, 0.8 mm solder",25.00,tool
+Multimeter,1,"Digital, with continuity and voltage",20.00,tool
+USB-C data cable,1,"USB-C to USB-A or USB-C, data-capable",5.00,tool
