@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <footer>
           <div className="wrap">
             BraceYourself is a research prototype and an exercise aid. It is not a medical device, and it does not replace
-            advice from your physio or clinician.
+            advice from your physio or clinician. Open source under the MIT license.
           </div>
         </footer>
       </body>

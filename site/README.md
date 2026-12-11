@@ -11,7 +11,7 @@ npm run build
 ## Deploy on Vercel
 
 - Import the project and set **Root Directory** to `site` (or run `npx vercel` from this folder).
-- Optional environment variable `NEXT_PUBLIC_REPO_URL`: shows a link to the source on the tech docs.
+- Optional environment variable `NEXT_PUBLIC_REPO_URL`: points the source and issue links at a fork.
 
 ## Content and assets
 

@@ -25,9 +25,7 @@ export default function Overview() {
         ["Command-line Bluetooth client", <code key="a">tech/iot/tools/ble_share.py</code>],
         ["Knee angle and models (Python)", <code key="a">src/knee_rehab/</code>],
       ]} />
-      <p>{REPO_URL
-        ? <>Source code: <a href={REPO_URL}>{REPO_URL}</a></>
-        : "The source tree is not linked here yet. Ask the team for access."}</p>
+      <p>Source code: <a href={REPO_URL}>{REPO_URL}</a>. Want to help? See <Link href="/docs/contribute">Contributing</Link>.</p>
       <div className="note">
         <p>The folder name <code>knee_pod_s3</code> is historical: the boards are ESP32-<strong>C3</strong>-Zero.</p>
         <p><strong>Status:</strong> research prototype. Many limits and timings quoted here come from the code and build output and have not been measured on hardware. Verify before you rely on them.</p>
