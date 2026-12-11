@@ -15,7 +15,7 @@ export default function Home() {
           </p>
           <div className="actions">
             <Link className="btn" href="/guide">Get started</Link>
-            <Link className="btn ghost" href="/docs">Build or hack them</Link>
+            <Link className="btn ghost" href="/docs">Build them</Link>
           </div>
         </div>
         <PodViewer />
